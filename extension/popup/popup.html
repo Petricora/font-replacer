@@ -8,6 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Font Replacer</title>
   <link rel="stylesheet" href="popup.css">
+  <script src="../js/early-theme.js"></script>
 </head>
 <body>
   <main>
@@ -84,6 +85,14 @@
       <p id="status" role="status" aria-live="polite"></p>
     </form>
   </main>
+  <footer>
+    <label for="theme">Popup theme</label>
+    <select id="theme">
+      <option value="system">System</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select>
+  </footer>
   <script src="../js/popup.js"></script>
 </body>
 </html>

@@ -22,6 +22,8 @@ Two side effects are possible. Headings that a site doesn't style itself can pic
 
 The **×** in a field clears it; press **Apply** to confirm. **Reset all fonts** clears all three at once and brings back the site's own fonts.
 
+**Popup theme** switches the popup between light and dark, or follows your system. It doesn't change websites.
+
 The included fonts work everywhere, including Android, and cover Latin-alphabet languages:
 
 | Font | Good for |

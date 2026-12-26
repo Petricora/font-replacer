@@ -11,6 +11,9 @@
  * Applying or resetting only writes storage. Content scripts see the change and
  * restyle the page; the popup then asks for status again to show which fonts
  * weren't found.
+ *
+ * The theme setting is separate from all this: it is always shown, and changes
+ * take effect immediately.
  */
 import { bundledFonts, findBundledFont } from "./bundled.ts";
 import { type GenericFont, findGenericFont, normalizeFontName } from "./css.ts";
@@ -18,7 +21,8 @@ import { isFontAvailable } from "./detect.ts";
 import { type SiteStatus, getStatusRequest } from "./messages.ts";
 import { type Fonts, type Role, roles } from "./roles.ts";
 import { displayHost, siteKey } from "./site.ts";
-import { setFonts } from "./storage.ts";
+import { getTheme, setFonts, setTheme } from "./storage.ts";
+import { type Theme, cachedTheme, showTheme, toTheme } from "./theme.ts";
 
 /** Must match host_permissions in manifest.json. */
 const HOST_ACCESS = { origins: ["<all_urls>"] };
@@ -36,6 +40,7 @@ const sections = {
 };
 const siteLabel = byId("site", HTMLElement);
 const statusLine = byId("status", HTMLElement);
+const themeSelect = byId("theme", HTMLSelectElement);
 
 /** One role's controls. */
 interface Field {
@@ -118,6 +123,11 @@ function renderUnavailable(tab: browser.tabs.Tab): void {
       "(Some pages, like Firefox's add-on store, can't be changed.)"
     : "Fonts can't be changed on this page.";
   showSection("unavailable");
+}
+
+function renderTheme(theme: Theme): void {
+  showTheme(theme);
+  themeSelect.value = theme;
 }
 
 // Actions
@@ -208,5 +218,12 @@ sections.form.addEventListener("submit", (event) => {
 });
 byId("reset", HTMLButtonElement).addEventListener("click", () => void saveFonts({}));
 byId("grant", HTMLButtonElement).addEventListener("click", () => void grantAccess());
+themeSelect.addEventListener("change", () => {
+  const theme = toTheme(themeSelect.value);
+  renderTheme(theme);
+  void setTheme(theme);
+});
 
+renderTheme(cachedTheme());
+void getTheme().then(renderTheme);
 void load();

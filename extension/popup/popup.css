@@ -1,28 +1,19 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 :root {
-  color-scheme: light dark;
-  --bg: #ffffff;
-  --fg: #1c1b22;
-  --muted: #5b5b66;
-  --border: #85858f;
-  --accent: #0061e0;
-  --accent-fg: #ffffff;
-  --ok: #017a40;
-  --warn: #a7341f;
+  color-scheme: light dark;    /* follow the system; light-dark() below does the rest */
+  --bg: light-dark(#ffffff, #2b2a33);
+  --fg: light-dark(#1c1b22, #fbfbfe);
+  --muted: light-dark(#5b5b66, #bfbfc9);
+  --border: light-dark(#85858f, #8f8f9d);
+  --accent: light-dark(#0061e0, #00ddff);
+  --accent-fg: light-dark(#ffffff, #15141a);
+  --ok: light-dark(#017a40, #54ffbd);
+  --warn: light-dark(#a7341f, #ffa436);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #2b2a33;
-    --fg: #fbfbfe;
-    --muted: #bfbfc9;
-    --border: #8f8f9d;
-    --accent: #00ddff;
-    --accent-fg: #15141a;
-    --ok: #54ffbd;
-    --warn: #ffa436;
-  }
-}
+/* Set by src/theme.ts. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 
@@ -35,7 +26,7 @@ body {
 }
 
 /* Containment keeps long text from widening a desktop popup, which sizes to content. */
-main { padding: 1rem; contain: inline-size; }
+main, footer { padding: 1rem; contain: inline-size; }
 
 h1 { margin: 0 0 0.75rem; font-size: 1rem; }
 
@@ -106,3 +97,12 @@ button.primary {
 
 #status { margin: 0; }
 #status.ok { color: var(--ok); }
+
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+footer label { margin: 0; font-weight: normal; color: var(--muted); }

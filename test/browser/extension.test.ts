@@ -289,9 +289,38 @@ test("applying blank fields also restores the site's own fonts", async () => {
   await assertPageFonts({});
 });
 
+test("the theme changes at once, is remembered, and isn't reset with the fonts", async () => {
+  const look = `({
+    theme: document.getElementById("theme").value,
+    background: getComputedStyle(document.body).backgroundColor,
+  })`;
+  const light = { theme: "light", background: "rgb(255, 255, 255)" };
+  const dark = { theme: "dark", background: "rgb(43, 42, 51)" };
+  await withPopup(async (popup) => {
+    assert.equal((await firefox.evaluate(popup, look)).theme, "system");
+    for (const expected of [light, dark]) {
+      await firefox.evaluate(popup, `(() => {
+        const select = document.getElementById("theme");
+        select.value = "${expected.theme}";
+        select.dispatchEvent(new Event("change"));
+      })()`);
+      assert.deepEqual(await firefox.evaluate(popup, look), expected);
+    }
+    await firefox.evaluate(popup, `document.getElementById("reset").click()`);
+    await waitFor(popup, `document.getElementById("status").textContent.includes("own fonts")`);
+    // Firefox may clear localStorage; the setting must survive that.
+    await firefox.evaluate(popup, `localStorage.clear()`);
+  });
+  await withPopup(async (popup) => {
+    await waitFor(popup, `document.getElementById("theme").value === "dark"`);
+    assert.deepEqual(await firefox.evaluate(popup, look), dark);
+  });
+});
+
 test("the popup explains when a page can't be changed", async () => {
   await navigate(page, "about:blank");
   await withPopup(async (popup) => {
     assert.equal(await firefox.evaluate(popup, `document.getElementById("unavailable").hidden`), false);
+    assert.equal(await firefox.evaluate(popup, `document.getElementById("theme").checkVisibility()`), true);
   });
 });
