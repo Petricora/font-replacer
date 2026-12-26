@@ -6,23 +6,26 @@
  *   1. No host permission? Show #no-access with a Grant button.
  *   2. Ask the active tab's content script for its status. No answer? Show
  *      #unavailable (restricted page, or opened before the extension was).
- *   3. Otherwise show #font-form for that site.
+ *   3. Otherwise show #fonts for that site, with one picker per role.
  *
- * Applying or resetting only writes storage. Content scripts see the change and
- * restyle the page; the popup then asks for status again to show which fonts
- * weren't found.
+ * Choosing a font takes effect immediately, by writing storage. Content scripts
+ * see the change and restyle the page; the popup then asks for status again to
+ * show which fonts weren't found.
  *
  * The theme setting is separate from all this: it is always shown, and changes
  * take effect immediately.
  */
 import { bundledFonts, findBundledFont } from "./bundled.ts";
-import { type GenericFont, findGenericFont, normalizeFontName } from "./css.ts";
-import { isFontAvailable } from "./detect.ts";
-import { type SiteStatus, getStatusRequest } from "./messages.ts";
+import { type GenericFont, findGenericFont, fontFamilyValue } from "./css.ts";
+import { identifyGeneric, isFontAvailable, isInstalled } from "./detect.ts";
+import { knownFonts } from "./known-fonts.ts";
+import type { PageFonts, Request, SiteStatus } from "./messages.ts";
+import { type Choice, type ChoiceGroup, type Picker, createPicker } from "./picker.ts";
 import { type Fonts, type Role, roles } from "./roles.ts";
 import { displayHost, siteKey } from "./site.ts";
 import { getTheme, setFonts, setTheme } from "./storage.ts";
 import { type Theme, cachedTheme, showTheme, toTheme } from "./theme.ts";
+import { ensureRegistered } from "./webfonts.ts";
 
 /** Must match host_permissions in manifest.json. */
 const HOST_ACCESS = { origins: ["<all_urls>"] };
@@ -36,36 +39,48 @@ function byId<T extends HTMLElement>(id: string, type: new () => T): T {
 const sections = {
   noAccess: byId("no-access", HTMLElement),
   unavailable: byId("unavailable", HTMLElement),
-  form: byId("font-form", HTMLFormElement),
+  fonts: byId("fonts", HTMLElement),
 };
 const siteLabel = byId("site", HTMLElement);
 const statusLine = byId("status", HTMLElement);
 const themeSelect = byId("theme", HTMLSelectElement);
 
-/** One role's controls. */
-interface Field {
-  role: Role;
-  input: HTMLInputElement;
-  suggestions: HTMLSelectElement;
-  warning: HTMLElement;
-}
+const roleLabels: Record<Role, string> = { body: "Body text", headings: "Headings", code: "Code" };
 
-const fields: Field[] = roles.map((role) => ({
-  role,
-  input: byId(`${role}-font`, HTMLInputElement),
-  suggestions: byId(`${role}-suggestions`, HTMLSelectElement),
-  warning: byId(`${role}-warning`, HTMLElement),
-}));
-
-/** The browser's default fonts each field suggests. */
-const defaultFonts: Record<Role, [GenericFont, string][]> = {
-  body: [["sans-serif", "Sans-serif"], ["serif", "Serif"]],
-  headings: [["sans-serif", "Sans-serif"], ["serif", "Serif"]],
-  code: [["monospace", "Monospace"]],
+/** The browser's default fonts each picker offers. */
+const defaultFonts: Record<Role, GenericFont[]> = {
+  body: ["sans-serif", "serif"],
+  headings: ["sans-serif", "serif"],
+  code: ["monospace"],
+};
+const genericLabels: Record<GenericFont, string> = {
+  "sans-serif": "Sans-serif",
+  serif: "Serif",
+  monospace: "Monospace",
 };
 
 /** The site the popup is showing, once known. */
-let current: { tab: browser.tabs.Tab; key: string } | null = null;
+let current: { tab: browser.tabs.Tab; key: string; fonts: Fonts; page: PageFonts } | null = null;
+
+/**
+ * What the popup knows about this device. The popup, unlike the page, sees all
+ * installed fonts, whatever the browser's tracking protection.
+ */
+function inspectDevice() {
+  const installed = knownFonts.filter(({ family }) => isInstalled(family));
+  const names = [...installed, ...bundledFonts].map(({ family }) => family).filter(isInstalled);
+  return {
+    installed,
+    /** The real names of the browser's default fonts, where we can tell. */
+    genericNames: new Map<string, string | undefined>(
+      Object.values(defaultFonts).flat().map((generic) => [generic, identifyGeneric(generic, names)]),
+    ),
+  };
+}
+let device = inspectDevice();
+
+/** Font names can take a moment to become available (see isInstalled). */
+const RECHECK_MS = 1000;
 
 // Rendering
 
@@ -73,15 +88,77 @@ function showSection(visible: keyof typeof sections): void {
   for (const [name, element] of Object.entries(sections)) element.hidden = name !== visible;
 }
 
-/** Selects the typed font in the field's dropdown when it is listed there. */
-function syncSuggestions({ input, suggestions }: Field): void {
-  const font = normalizeFontName(input.value);
-  const name = findGenericFont(font) ?? findBundledFont(font)?.family;
-  const listed = [...suggestions.options].some((option) => option.value === name);
-  suggestions.value = name && listed ? name : "";
+function showStatus(kind: "ok" | "", text: string): void {
+  statusLine.textContent = text;
+  statusLine.className = kind;
 }
 
-/** Why the page can't show `font`. The popup, unlike the page, sees every installed font. */
+function siteFontLabel(font: string | undefined): string {
+  if (!font) return "Site's own font";
+  if (font === "system-ui") return "Site's own: system font";
+  return `Site's own: ${device.genericNames.get(font) ?? font}`;
+}
+
+/** `font` as the picker's button shows it. */
+function currentLabel(font: string): string {
+  const generic = findGenericFont(font);
+  return generic ? `${device.genericNames.get(generic) ?? genericLabels[generic]} (default)` : font;
+}
+
+function choiceGroups(role: Role, chosen: string | null, page: PageFonts): ChoiceGroup[] {
+  const wantsMonospaced = role === "code";
+  const groups: ChoiceGroup[] = [
+    { label: null, choices: [{ font: null, label: siteFontLabel(page.siteFonts[role]) }] },
+    {
+      label: "Browser default",
+      choices: defaultFonts[role].map((generic) => {
+        const name = device.genericNames.get(generic);
+        return { font: generic, label: name ? `${genericLabels[generic]}: ${name}` : genericLabels[generic] };
+      }),
+    },
+    {
+      label: "Included",
+      choices: bundledFonts
+        .filter(({ monospaced = false }) => monospaced === wantsMonospaced)
+        .map(({ family }) => ({ font: family, label: family })),
+    },
+    {
+      label: "On this device",
+      choices: device.installed
+        .filter(({ monospaced }) => monospaced === wantsMonospaced)
+        .map(({ family }) => ({
+          font: family,
+          label: family,
+          ...(page.blocked.includes(family) && { note: "Blocked on this site" }),
+        })),
+    },
+  ];
+  // A font the user typed isn't in any list; show it so that it can be selected.
+  if (chosen && !groups.some(({ choices }) => choices.some(({ font }) => font === chosen))) {
+    groups[0]?.choices.push({ font: chosen, label: chosen });
+  }
+  return groups;
+}
+
+function customChoice(font: string): Choice {
+  const found = findGenericFont(font) || findBundledFont(font) || isInstalled(font);
+  return { font, label: `Use “${font}”`, ...(!found && { note: "Not installed" }) };
+}
+
+function renderPickers(): void {
+  if (!current) return;
+  const { fonts, page } = current;
+  for (const role of roles) {
+    const chosen = fonts[role] ?? null;
+    pickers[role].update({
+      current: chosen ? currentLabel(chosen) : siteFontLabel(page.siteFonts[role]),
+      selected: chosen,
+      groups: choiceGroups(role, chosen, page),
+    });
+  }
+}
+
+/** Why the page can't show `font`. */
 async function explainMissing(font: string): Promise<string> {
   return (await isFontAvailable(font))
     ? `“${font}” is installed, but your browser's tracking protection hides it from this site. ` +
@@ -89,32 +166,13 @@ async function explainMissing(font: string): Promise<string> {
     : `“${font}” isn't installed. Check the spelling, or pick a font from the list.`;
 }
 
-function showStatus(kind: "ok" | "", text: string): void {
-  statusLine.textContent = text;
-  statusLine.className = kind;
-}
-
-async function renderStatus({ fonts, missing }: SiteStatus): Promise<void> {
-  const warnings = await Promise.all(
-    fields.map(({ role }) => (missing.includes(role) ? explainMissing(fonts[role] ?? "") : "")),
+async function renderWarnings({ fonts, missing }: SiteStatus): Promise<void> {
+  await Promise.all(
+    roles.map(async (role) => {
+      const font = fonts[role];
+      pickers[role].warn(font && missing.includes(role) ? await explainMissing(font) : "");
+    }),
   );
-  fields.forEach((field, index) => {
-    field.input.value = fonts[field.role] ?? "";
-    field.warning.textContent = warnings[index] ?? "";
-    syncSuggestions(field);
-  });
-  if (missing.length > 0) showStatus("", "");
-  else if (Object.keys(fonts).length > 0) showStatus("ok", "✓ Showing this site in your fonts.");
-  else showStatus("", "Showing the site's own fonts.");
-}
-
-/** Called when the user edits `field`: nothing changes on the page until Apply. */
-function markEdited(field: Field): void {
-  syncSuggestions(field);
-  field.warning.textContent = "";
-  const hint = "Press Apply to use your changes.";
-  // Rewriting the same text would make screen readers repeat it on every key.
-  if (statusLine.textContent !== hint) showStatus("", hint);
 }
 
 function renderUnavailable(tab: browser.tabs.Tab): void {
@@ -132,13 +190,26 @@ function renderTheme(theme: Theme): void {
 
 // Actions
 
-/** Asks the tab's content script for its status; null when none is listening. */
-async function tabStatus(tab: browser.tabs.Tab): Promise<SiteStatus | null> {
+/** Asks the tab's content script; null when none is listening. */
+async function askTab<Response>(tab: browser.tabs.Tab, request: Request): Promise<Response | null> {
   try {
-    return (await browser.tabs.sendMessage(tab.id!, getStatusRequest)) ?? null;
+    return (await browser.tabs.sendMessage(tab.id!, request)) ?? null;
   } catch {
     return null;
   }
+}
+
+function askPageFonts(tab: browser.tabs.Tab): Promise<PageFonts | null> {
+  const candidates = device.installed.map(({ family }) => family);
+  return askTab<PageFonts>(tab, { type: "get-page-fonts", candidates });
+}
+
+async function recheckFonts(): Promise<void> {
+  await new Promise((done) => setTimeout(done, RECHECK_MS));
+  if (!current) return;
+  device = inspectDevice();
+  current.page = (await askPageFonts(current.tab)) ?? current.page;
+  renderPickers();
 }
 
 async function load(): Promise<void> {
@@ -148,36 +219,48 @@ async function load(): Promise<void> {
   }
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   if (!tab) return;
-  const status = await tabStatus(tab);
+  const [status, page] = await Promise.all([
+    askTab<SiteStatus>(tab, { type: "get-status" }),
+    askPageFonts(tab),
+  ]);
   const key = siteKey(status?.hostname);
-  if (!status || !key) {
+  if (!status || !page || !key) {
     renderUnavailable(tab);
     return;
   }
-  current = { tab, key };
+  current = { tab, key, fonts: status.fonts, page };
   siteLabel.textContent = displayHost(status.hostname);
-  await renderStatus(status);
-  showSection("form");
-  fields[0]?.input.focus();
+  renderPickers();
+  await renderWarnings(status);
+  showSection("fonts");
+  pickers.body.focus();
+  void recheckFonts();
 }
 
-/** Stores `fonts` for this site and shows the result. */
-async function saveFonts(fonts: Fonts): Promise<void> {
+/** Stores `fonts` for this site, then shows `message` unless a font is missing. */
+async function saveFonts(fonts: Fonts, message: string): Promise<void> {
   if (!current) return;
-  await setFonts(current.key, fonts);
-  const status = await tabStatus(current.tab);
-  if (status) await renderStatus(status);
-  else renderUnavailable(current.tab);
+  const { tab, key } = current;
+  current.fonts = fonts;
+  renderPickers();
+  await setFonts(key, fonts);
+  const status = await askTab<SiteStatus>(tab, { type: "get-status" });
+  if (!status) {
+    renderUnavailable(tab);
+    return;
+  }
+  await renderWarnings(status);
+  if (status.missing.length > 0) showStatus("", "");
+  else showStatus("ok", message);
 }
 
-/** The fonts as typed; blank fields are left out. */
-function typedFonts(): Fonts {
-  const fonts: Fonts = {};
-  for (const { role, input } of fields) {
-    const font = normalizeFontName(input.value);
-    if (font) fonts[role] = font;
-  }
-  return fonts;
+function chooseFont(role: Role, font: string | null): void {
+  if (!current) return;
+  const { [role]: _previous, ...others } = current.fonts;
+  void saveFonts(
+    font ? { ...others, [role]: font } : others,
+    `✓ ${roleLabels[role]}: ${font ? currentLabel(font) : "site's own font"}`,
+  );
 }
 
 async function grantAccess(): Promise<void> {
@@ -185,38 +268,38 @@ async function grantAccess(): Promise<void> {
   if (await browser.permissions.request(HOST_ACCESS)) await load();
 }
 
-function optionGroup(label: string, options: HTMLOptionElement[]): HTMLOptGroupElement {
-  const group = document.createElement("optgroup");
-  group.label = label;
-  group.append(...options);
-  return group;
+/** Loads the included fonts a picker lists, so that it can preview them. */
+function loadPreviews(role: Role): void {
+  for (const font of bundledFonts) {
+    if ((font.monospaced ?? false) === (role === "code")) void ensureRegistered(font);
+  }
 }
 
-for (const field of fields) {
-  const { role, input, suggestions } = field;
-  const included = bundledFonts.filter(({ monospaced = false }) => monospaced === (role === "code"));
-  suggestions.append(
-    optionGroup("Browser default", defaultFonts[role].map(([font, label]) => new Option(label, font))),
-    optionGroup("Included fonts", included.map(({ family }) => new Option(family, family))),
-  );
-  input.addEventListener("input", () => markEdited(field));
-  // The empty option clears the field, which means the site's own font.
-  suggestions.addEventListener("change", () => {
-    input.value = suggestions.value;
-    markEdited(field);
-  });
-  byId(`${role}-clear`, HTMLButtonElement).addEventListener("click", () => {
-    input.value = "";
-    markEdited(field);
-    input.focus();
+function pickerFor(role: Role): Picker {
+  return createPicker({
+    id: role,
+    label: roleLabels[role],
+    preview: (font) => fontFamilyValue(font, role),
+    customChoice,
+    onOpen() {
+      for (const other of roles) if (other !== role) pickers[other].close();
+      loadPreviews(role);
+    },
+    onChoose: (font) => chooseFont(role, font),
   });
 }
 
-sections.form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  void saveFonts(typedFonts());
-});
-byId("reset", HTMLButtonElement).addEventListener("click", () => void saveFonts({}));
+const pickers: Record<Role, Picker> = {
+  body: pickerFor("body"),
+  headings: pickerFor("headings"),
+  code: pickerFor("code"),
+};
+byId("pickers", HTMLElement).append(...roles.map((role) => pickers[role].element));
+
+byId("reset", HTMLButtonElement).addEventListener(
+  "click",
+  () => void saveFonts({}, "✓ Showing the site's own fonts"),
+);
 byId("grant", HTMLButtonElement).addEventListener("click", () => void grantAccess());
 themeSelect.addEventListener("change", () => {
   const theme = toTheme(themeSelect.value);

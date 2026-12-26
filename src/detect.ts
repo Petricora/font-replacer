@@ -17,7 +17,7 @@
  * uses it, and canvas measures the fallback until then. So we ask the page to
  * load the family before measuring.
  */
-import { familyList, findGenericFont } from "./css.ts";
+import { type GenericFont, cssString, familyList, findGenericFont } from "./css.ts";
 
 /** Mixed wide and narrow glyphs make width differences between fonts likely. */
 const SAMPLE_TEXT = "mmmmmmmmmmlliiWW@#&%0123456789 Rgyjq";
@@ -36,8 +36,12 @@ function loadPageFont(families: string): Promise<void> {
   });
 }
 
-/** Whether `families` renders at a different width from at least one generic family. */
-function isMeasurablyDifferent(families: string): boolean {
+/**
+ * Whether `families`, a CSS font-family list, renders at a different width from
+ * at least one generic family. Unlike isFontAvailable, this never makes the
+ * page load anything.
+ */
+export function isMeasurablyDifferent(families: string): boolean {
   const context = document.createElement("canvas").getContext("2d");
   if (!context) return false;
   const width = (family: string) => {
@@ -57,4 +61,40 @@ export async function isFontAvailable(fontName: string): Promise<boolean> {
   const families = familyList(fontName);
   await loadPageFont(families);
   return isMeasurablyDifferent(families);
+}
+
+/**
+ * Whether a font called `fontName` is installed, as far as this document can see.
+ * Firefox looks up some names in the background, so a font can seem missing the
+ * first time anything asks for it; ask again a little later to be sure.
+ */
+export function isInstalled(fontName: string): boolean {
+  return isMeasurablyDifferent(cssString(fontName));
+}
+
+/** Measurements that two different fonts are very unlikely to share. */
+function signature(families: string): string {
+  const context = document.createElement("canvas").getContext("2d");
+  if (!context) return "";
+  context.font = `72px ${families}`;
+  return [SAMPLE_TEXT, "The quick brown fox", "{}[]()<>=;"]
+    .map((text) => {
+      const { width, actualBoundingBoxAscent, actualBoundingBoxDescent } = context.measureText(text);
+      return `${width} ${actualBoundingBoxAscent} ${actualBoundingBoxDescent}`;
+    })
+    .join("|");
+}
+
+/**
+ * Which of the `installed` fonts the browser uses for `generic`. Firefox doesn't
+ * tell extensions its font settings, so this compares measurements.
+ */
+export function identifyGeneric(generic: GenericFont, installed: string[]): string | undefined {
+  const wanted = signature(generic);
+  // Comparing with every other generic as the fallback rules out a font that
+  // isn't found after all and only shows its fallback.
+  const fallbacks = GENERIC_FAMILIES.filter((family) => family !== generic);
+  return installed.find((font) =>
+    fallbacks.every((fallback) => signature(`${cssString(font)}, ${fallback}`) === wanted),
+  );
 }

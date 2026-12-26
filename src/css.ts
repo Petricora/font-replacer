@@ -129,14 +129,18 @@ function outside(selectors: string[]): string {
     : "";
 }
 
+/** Matches the elements `role` covers, without their descendants. */
+export function roleElementSelector(role: Role): string {
+  return `:is(${roleElements[role].join(", ")})${outside(yieldsTo[role])}`;
+}
+
 function roleSelector(role: Role): string {
-  const elements = `:is(${roleElements[role].join(", ")})`;
-  const others = yieldsTo[role];
   // keptElements only limits descendants: its broad class match also hits
   // layout wrappers, whose paragraphs should still change.
   return (
-    `${elements}${outside(others)}${specificityBoost},\n` +
-    `${elements} ${outside([...others, ...keptElements])}${specificityBoost}`
+    `${roleElementSelector(role)}${specificityBoost},\n` +
+    `:is(${roleElements[role].join(", ")}) ` +
+    `${outside([...yieldsTo[role], ...keptElements])}${specificityBoost}`
   );
 }
 

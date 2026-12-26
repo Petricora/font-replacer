@@ -9,9 +9,10 @@
  */
 import { findBundledFont } from "./bundled.ts";
 import { fontCss, styleElementId } from "./css.ts";
-import { isFontAvailable } from "./detect.ts";
-import { type SiteStatus, isGetStatusRequest } from "./messages.ts";
+import { isFontAvailable, isInstalled } from "./detect.ts";
+import type { PageFonts, Request, SiteStatus } from "./messages.ts";
 import { type Fonts, roles } from "./roles.ts";
+import { findSiteFonts } from "./site-fonts.ts";
 import { siteKey } from "./site.ts";
 import { getFonts, onFontsChange } from "./storage.ts";
 import { ensureRegistered } from "./webfonts.ts";
@@ -52,12 +53,26 @@ async function getStatus(key: string): Promise<SiteStatus> {
   return { hostname: location.hostname, fonts, missing: missing.flat() };
 }
 
+function getPageFonts(candidates: string[]): PageFonts {
+  const style = document.getElementById(styleElementId);
+  // The page's own web fonts may not be loaded yet, but would work.
+  const declared = new Set([...document.fonts].map(({ family }) => family.replace(/^"|"$/g, "").toLowerCase()));
+  return {
+    siteFonts: findSiteFonts(style instanceof HTMLStyleElement ? style : null),
+    blocked: candidates.filter((font) => !declared.has(font.toLowerCase()) && !isInstalled(font)),
+  };
+}
+
 const key = siteKey(location.hostname);
 if (key && document.documentElement?.localName === "html") {
-  // Returning a promise from the listener sends its value back.
-  browser.runtime.onMessage.addListener((message: unknown) =>
-    isGetStatusRequest(message) ? getStatus(key) : undefined,
-  );
+  // Returning a promise from the listener sends its value back. Only our own
+  // popup can send these messages; web pages can't.
+  browser.runtime.onMessage.addListener((message: unknown) => {
+    const request = message as Request;
+    if (request.type === "get-status") return getStatus(key);
+    if (request.type === "get-page-fonts") return Promise.resolve(getPageFonts(request.candidates));
+    return undefined;
+  });
   onFontsChange(key, applyFonts);
   void getFonts(key).then(applyFonts);
 }

@@ -17,10 +17,16 @@ Two side effects are possible. Headings that a site doesn't style itself can pic
 ## Using it
 
 1. Open a website, then open Font Replacer from the toolbar (on Android: **⋮ → Extensions**).
-2. For each kind of text you want to change, type the name of a font installed on your device or pick one from the list. **Browser default** uses the fonts set in your browser's own settings. A blank field keeps the site's own font.
-3. Press **Apply**.
+2. For **Body text**, **Headings** or **Code**, open the list and choose a font. The page changes immediately.
 
-The **×** in a field clears it; press **Apply** to confirm. **Reset all fonts** clears all three at once and brings back the site's own fonts.
+The list offers:
+
+- **Site's own**: the font the site normally uses. Choose it to undo a change.
+- **Browser default**: the fonts set in your browser's own settings.
+- **Included**: the reading fonts below.
+- **On this device**: common fonts that you have installed. Firefox can't list all your fonts, so type the name of any other one and press **Enter**.
+
+**Reset all fonts** brings back the site's own fonts for all three.
 
 **Popup theme** switches the popup between light and dark, or follows your system. It doesn't change websites.
 
