@@ -28,7 +28,7 @@
 
 body {
   margin: 0;
-  min-width: 18rem;       /* desktop popups size to content */
+  min-width: 20rem;       /* desktop popups size to content */
   background: var(--bg);
   color: var(--fg);
   font: 15px/1.4 system-ui, sans-serif;
@@ -45,7 +45,14 @@ p { margin: 0 0 0.75rem; }
 
 label { display: block; margin-bottom: 0.25rem; font-weight: 600; }
 
-.secondary-label { margin-top: 0.75rem; font-weight: normal; color: var(--muted); }
+.field { margin-bottom: 0.75rem; }
+
+.controls { display: flex; gap: 0.5rem; }
+.controls input { flex: 3; }
+.controls select { flex: 2; }
+
+.warning { margin: 0.25rem 0 0; color: var(--warn); overflow-wrap: anywhere; }
+.warning:empty { display: none; }
 
 input, select, button {
   font: inherit;
@@ -54,12 +61,14 @@ input, select, button {
 }
 
 input, select {
-  width: 100%;
+  min-width: 0;
   padding: 0.4rem 0.6rem;
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--fg);
 }
+
+input::placeholder { color: var(--muted); opacity: 1; }
 
 .actions { display: flex; gap: 0.5rem; margin: 0.75rem 0; }
 

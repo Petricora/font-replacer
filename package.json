@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Firefox extension: read any website in a font you choose, remembered per site.",
+  "description": "Firefox extension: choose the fonts websites use for body text, headings and code.",
   "license": "GPL-3.0-or-later",
   "engines": {
     "node": ">=24.12"

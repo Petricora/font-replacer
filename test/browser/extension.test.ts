@@ -8,6 +8,7 @@ import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
 import { after, before, test } from "node:test";
 import { styleElementId } from "../../src/css.ts";
+import { type Fonts, roles } from "../../src/roles.ts";
 import { type Firefox, startFirefox } from "./firefox.ts";
 
 const extensionId = JSON.parse(readFileSync("extension/manifest.json", "utf8"))
@@ -77,13 +78,16 @@ async function withPopup(use: (popup: string) => Promise<void>): Promise<void> {
   }
 }
 
-/** Types `font` in the popup, applies it and returns the status line's class. */
-async function applyFont(font: string): Promise<string> {
+/** Fills in the popup's fields, applies them and returns the status line's class. */
+async function applyFonts(fonts: Fonts): Promise<string> {
   let result = "";
   await withPopup(async (popup) => {
     await firefox.evaluate(popup, `(() => {
+      const fonts = ${JSON.stringify(fonts)};
+      for (const role of ${JSON.stringify(roles)}) {
+        document.getElementById(role + "-font").value = fonts[role] ?? "";
+      }
       document.getElementById("status").textContent = "";
-      document.getElementById("font").value = ${JSON.stringify(font)};
       document.querySelector("[type=submit]").click();
     })()`);
     await waitFor(popup, `document.getElementById("status").textContent !== ""`);
@@ -92,27 +96,28 @@ async function applyFont(font: string): Promise<string> {
   return result;
 }
 
-/** Checks every data-body element of the fixture for `font`, or for no change at all. */
-async function assertPageFont(font: string | null): Promise<void> {
-  const elements: { name: string; expected: string; family: string }[] = await firefox.evaluate(
+/** Checks that every data-role element of the fixture shows its role's font, or the site's own. */
+async function assertPageFonts(fonts: Fonts): Promise<void> {
+  const elements: { name: string; role: string; family: string }[] = await firefox.evaluate(
     page,
-    `[...document.querySelectorAll("[data-body]")].map((el) => ({
+    `[...document.querySelectorAll("[data-role]")].map((el) => ({
       name: el.outerHTML.slice(0, 60),
-      expected: el.dataset.body,
-      family: getComputedStyle(el).fontFamily,
+      role: el.dataset.role,
+      family: getComputedStyle(el).fontFamily.replaceAll('"', ""),
     }))`,
   );
   assert.ok(elements.length > 0);
-  for (const { name, expected, family } of elements) {
-    const replaced = font !== null && family.replaceAll('"', "").startsWith(font);
-    assert.equal(replaced, font !== null && expected === "replaced", `${name}: ${family}`);
+  for (const { name, role, family } of elements) {
+    const own = fonts[role as keyof Fonts];
+    if (own) assert.ok(family.startsWith(own), `${name}: ${family}`);
+    else for (const font of Object.values(fonts)) assert.ok(!family.startsWith(font), `${name}: ${family}`);
   }
   const styles = await firefox.evaluate(page, `document.querySelectorAll("#${styleElementId}").length`);
-  assert.equal(styles, font === null ? 0 : 1);
+  assert.equal(styles, Object.keys(fonts).length > 0 ? 1 : 0);
 }
 
 test("a page without a stored font is untouched", async () => {
-  await assertPageFont(null);
+  await assertPageFonts({});
   await withPopup(async (popup) => {
     assert.equal(await firefox.evaluate(popup, `document.getElementById("font-form").hidden`), false);
     assert.equal(await firefox.evaluate(popup, `document.getElementById("site").textContent`), "127.0.0.1");
@@ -120,11 +125,11 @@ test("a page without a stored font is untouched", async () => {
 });
 
 test("applying a font changes body text at once and survives a reload", async () => {
-  assert.equal(await applyFont("Lexend"), "ok");
-  await assertPageFont("Lexend");
+  assert.equal(await applyFonts({ body: "Lexend" }), "ok");
+  await assertPageFonts({ body: "Lexend" });
   await navigate(page, site);
   await waitFor(page, `document.getElementById("${styleElementId}")`);
-  await assertPageFont("Lexend");
+  await assertPageFonts({ body: "Lexend" });
 });
 
 test("a bundled font really renders, even when the page forbids web fonts", async () => {
@@ -148,51 +153,78 @@ test("a bundled font really renders, even when the page forbids web fonts", asyn
 test("the popup shows the stored font", async () => {
   await withPopup(async (popup) => {
     assert.deepEqual(
-      await firefox.evaluate(popup, `["font", "bundled"].map((id) => document.getElementById(id).value)`),
-      ["Lexend", "Lexend"],
+      await firefox.evaluate(popup, `["body-font", "body-bundled", "headings-font", "code-font"].map((id) => document.getElementById(id).value)`),
+      ["Lexend", "Lexend", "", ""],
     );
+  });
+});
+
+test("picking an included font fills the field, and Apply uses it", async () => {
+  await withPopup(async (popup) => {
+    await firefox.evaluate(popup, `(() => {
+      const select = document.getElementById("headings-bundled");
+      select.value = "Literata";
+      select.dispatchEvent(new Event("change"));
+    })()`);
+    assert.equal(await firefox.evaluate(popup, `document.getElementById("headings-font").value`), "Literata");
+    assert.match(await firefox.evaluate(popup, `document.getElementById("status").textContent`), /Press Apply/);
+    await assertPageFonts({ body: "Lexend" });
+    await firefox.evaluate(popup, `document.querySelector("[type=submit]").click()`);
+    await waitFor(popup, `document.getElementById("status").className === "ok"`);
+  });
+  await assertPageFonts({ body: "Lexend", headings: "Literata" });
+});
+
+test("each role has its own font, and works without the others", async () => {
+  const all = { body: "Lexend", headings: "Literata", code: "OpenDyslexic" };
+  assert.equal(await applyFonts(all), "ok");
+  await assertPageFonts(all);
+  for (const role of roles) {
+    assert.equal(await applyFonts({ [role]: "Lexend" }), "ok");
+    await assertPageFonts({ [role]: "Lexend" });
+  }
+});
+
+test("other sites are unaffected", async () => {
+  await navigate(page, otherSite);
+  await assertPageFonts({});
+  await navigate(page, site);
+  await waitFor(page, `document.getElementById("${styleElementId}")`);
+});
+
+test("a font that doesn't exist shows a warning", async () => {
+  assert.equal(await applyFonts({ body: "Lexend", code: "No Such Font 123" }), "warn");
+  await withPopup(async (popup) => {
+    assert.deepEqual(
+      await firefox.evaluate(popup, `[...document.querySelectorAll(".warning")].map((el) => el.textContent)`),
+      ["", "", "“No Such Font 123” wasn't found on this page."],
+    );
+    await firefox.send("browsingContext.setViewport", { context: popup, viewport: { width: 320, height: 520 } });
     mkdirSync("out", { recursive: true });
     const { data } = await firefox.send("browsingContext.captureScreenshot", { context: popup });
     writeFileSync("out/popup.png", Buffer.from(data, "base64"));
   });
 });
 
-test("picking an included font applies it straight away", async () => {
-  await withPopup(async (popup) => {
-    await firefox.evaluate(popup, `(() => {
-      const select = document.getElementById("bundled");
-      select.value = "Literata";
-      select.dispatchEvent(new Event("change"));
-    })()`);
-    await waitFor(popup, `document.getElementById("status").textContent.includes("Literata")`);
-  });
-  await assertPageFont("Literata");
-});
-
-test("other sites are unaffected", async () => {
-  await navigate(page, otherSite);
-  await assertPageFont(null);
-  await navigate(page, site);
-  await waitFor(page, `document.getElementById("${styleElementId}")`);
-});
-
-test("a font that doesn't exist shows a warning", async () => {
-  assert.equal(await applyFont("No Such Font 123"), "warn");
-});
-
 test("a malicious font name can't inject CSS", async () => {
-  assert.equal(await applyFont('x" } body{display:none'), "warn");
+  assert.equal(await applyFonts({ body: 'x" } body{display:none' }), "warn");
   assert.equal(await firefox.evaluate(page, `getComputedStyle(document.body).display`), "block");
   // The whole input ends up as one (nonexistent) family name.
-  await assertPageFont("x\\ } body{display:none");
+  await assertPageFonts({ body: "x\\ } body{display:none" });
 });
 
 test("resetting the site restores its own fonts", async () => {
   await withPopup(async (popup) => {
     await firefox.evaluate(popup, `document.getElementById("reset").click()`);
-    await waitFor(popup, `document.getElementById("status").textContent.includes("own font")`);
+    await waitFor(popup, `document.getElementById("status").textContent.includes("own fonts")`);
   });
-  await assertPageFont(null);
+  await assertPageFonts({});
+});
+
+test("applying blank fields also restores the site's own fonts", async () => {
+  await applyFonts({ headings: "Lexend" });
+  await applyFonts({});
+  await assertPageFonts({});
 });
 
 test("the popup explains when a page can't be changed", async () => {

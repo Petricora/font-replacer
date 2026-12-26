@@ -26,15 +26,42 @@
 
     <!-- The normal view. -->
     <form id="font-form" hidden>
-      <p class="site">Font for <strong id="site"></strong></p>
-      <label for="font">Font name</label>
-      <input id="font" type="text" autocomplete="off" autocapitalize="off"
-             spellcheck="false" placeholder="e.g. Georgia" enterkeyhint="done">
-      <!-- Options are filled in from src/bundled.ts. -->
-      <label for="bundled" class="secondary-label">Or pick an included font</label>
-      <select id="bundled">
-        <option value="">Choose a font…</option>
-      </select>
+      <p class="site">Fonts for <strong id="site"></strong></p>
+      <!-- One field per role in src/roles.ts. The dropdowns' options are filled
+           in from src/bundled.ts. -->
+      <div class="field">
+        <label for="body-font">Body text</label>
+        <div class="controls">
+          <input id="body-font" type="text" autocomplete="off" autocapitalize="off"
+                 spellcheck="false" placeholder="Site's own font" enterkeyhint="done"
+                 aria-describedby="body-warning">
+          <select id="body-bundled" aria-label="Included fonts for body text">
+            <option value="">Included…</option>
+          </select>
+        </div>
+        <p id="body-warning" class="warning"></p>
+      </div>
+      <div class="field">
+        <label for="headings-font">Headings</label>
+        <div class="controls">
+          <input id="headings-font" type="text" autocomplete="off" autocapitalize="off"
+                 spellcheck="false" placeholder="Site's own font" enterkeyhint="done"
+                 aria-describedby="headings-warning">
+          <select id="headings-bundled" aria-label="Included fonts for headings">
+            <option value="">Included…</option>
+          </select>
+        </div>
+        <p id="headings-warning" class="warning"></p>
+      </div>
+      <div class="field">
+        <label for="code-font">Code</label>
+        <div class="controls">
+          <input id="code-font" type="text" autocomplete="off" autocapitalize="off"
+                 spellcheck="false" placeholder="Site's own font" enterkeyhint="done"
+                 aria-describedby="code-warning">
+        </div>
+        <p id="code-warning" class="warning"></p>
+      </div>
       <div class="actions">
         <button type="submit" class="primary">Apply</button>
         <button type="button" id="reset">Reset site</button>

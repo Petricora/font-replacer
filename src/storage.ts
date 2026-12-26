@@ -4,39 +4,28 @@
  * per-site settings. All storage access goes through this module.
  *
  * Layout: one key per site (see siteKey in site.ts), for example
- *   "site:medium.com" -> { body: "Iowan Old Style" }
+ *   "site:medium.com" -> { body: "Iowan Old Style", code: "Fira Code" }
+ * Sites without any chosen font have no key.
  */
+import type { Fonts } from "./roles.ts";
 
-interface SiteSettings {
-  /** Font for body text. */
-  body?: string;
-}
-
-function bodyFont(settings: unknown): string | null {
-  return (settings as SiteSettings | undefined)?.body ?? null;
-}
-
-/** The font stored under `key`, or null. */
-export async function getFont(key: string): Promise<string | null> {
+/** The fonts stored under `key`; empty when there are none. */
+export async function getFonts(key: string): Promise<Fonts> {
   const items = await browser.storage.local.get(key);
-  return bodyFont(items[key]);
+  return items[key] ?? {};
 }
 
-/** Stores `font` for the site `key`. */
-export function setFont(key: string, font: string): Promise<void> {
-  const settings: SiteSettings = { body: font };
-  return browser.storage.local.set({ [key]: settings });
+/** Replaces all fonts stored for the site `key`. */
+export function setFonts(key: string, fonts: Fonts): Promise<void> {
+  return Object.keys(fonts).length > 0
+    ? browser.storage.local.set({ [key]: fonts })
+    : browser.storage.local.remove(key);
 }
 
-/** Forgets all settings for the site `key`. */
-export function removeSite(key: string): Promise<void> {
-  return browser.storage.local.remove(key);
-}
-
-/** Calls `listener` whenever the font stored for `key` changes, from any tab or the popup. */
-export function onFontChange(key: string, listener: (font: string | null) => void): void {
+/** Calls `listener` whenever the fonts stored for `key` change, from any tab or the popup. */
+export function onFontsChange(key: string, listener: (fonts: Fonts) => void): void {
   browser.storage.onChanged.addListener((changes, area) => {
     const change = changes[key];
-    if (area === "local" && change) listener(bodyFont(change.newValue));
+    if (area === "local" && change) listener(change.newValue ?? {});
   });
 }

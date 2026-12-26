@@ -4,24 +4,50 @@
  * content script injects. No browser APIs live here, so it is all unit-tested.
  *
  * Invariant: the injected CSS only ever sets `font-family`. Size, weight,
- * spacing and colour stay exactly as the site styled them.
+ * spacing and colour stay exactly as the site styled them. One browser quirk:
+ * code whose size the site never sets grows from 13px to 16px, because Firefox
+ * uses the smaller default only while the font is plain `monospace`.
  */
 import { findBundledFont, internalFamily } from "./bundled.ts";
-
-/** Elements whose text gets the chosen font, together with their descendants. */
-export const textElements = ["p", "li", "blockquote", "figcaption", "dt", "dd", "td", "th"];
+import { type Fonts, type Role, roles } from "./roles.ts";
 
 /**
- * Elements that keep the site's own font even inside a text element: code
- * (monospace matters) and icon fonts (replacing them turns icons into letters).
- * Each entry also excludes everything nested inside it.
+ * Elements whose text gets each role's font, together with their descendants.
+ * Where roles nest, the more specific one wins: code, then headings, then body.
  */
-export const excludedElements = [
-  "code", "pre", "kbd", "samp", "tt", "var", "svg", "math",
+export const roleElements: Record<Role, string[]> = {
+  body: ["p", "li", "blockquote", "figcaption", "dt", "dd", "td", "th"],
+  headings: ["h1", "h2", "h3", "h4", "h5", "h6", '[role="heading"]'],
+  code: ["code", "pre", "kbd", "samp", "tt"],
+};
+
+/**
+ * Elements a role leaves to other roles (or to the site), with everything inside
+ * them. They can still inherit: a heading in a list item shows the body font
+ * when neither the site nor the user gave headings a font.
+ */
+const yieldsTo: Record<Role, string[]> = {
+  body: [...roleElements.headings, ...roleElements.code, "var"],
+  headings: [...roleElements.code, "var"],
+  code: [],
+};
+
+/**
+ * Elements that always keep the site's own font, with everything inside them.
+ * Replacing an icon font would turn its icons into letters.
+ */
+export const keptElements = [
+  "svg", "math",
   '[class*="icon" i]', // Material Icons, Substack/Medium icon spans, …
   '[class*="fa-"]', // Font Awesome
   '[aria-hidden="true"]',
 ];
+
+const genericFamily: Record<Role, string> = {
+  body: "sans-serif",
+  headings: "sans-serif",
+  code: "monospace",
+};
 
 /**
  * Appended to every selector. `:not(#id)` with an id that never exists adds
@@ -72,20 +98,37 @@ export function familyList(fontName: string): string {
   return fontFamilies(fontName).map(cssString).join(", ");
 }
 
-/** The `font-family` value for `fontName`, with a generic fallback. */
-export function fontFamilyValue(fontName: string): string {
-  return `${familyList(fontName)}, sans-serif`;
+/** The `font-family` value for `fontName`, with a generic fallback that suits `role`. */
+export function fontFamilyValue(fontName: string, role: Role): string {
+  return `${familyList(fontName)}, ${genericFamily[role]}`;
 }
 
-const text = `:is(${textElements.join(", ")})`;
+/** ":not(code, code *, …)": matches neither `selectors` nor anything inside them. */
+function outside(selectors: string[]): string {
+  return selectors.length > 0
+    ? `:not(${selectors.flatMap((selector) => [selector, `${selector} *`]).join(", ")})`
+    : "";
+}
 
-// "code, code *, pre, pre *, …": an element is excluded when it, or any
-// ancestor, is an excluded element.
-const excluded = excludedElements.flatMap((selector) => [selector, `${selector} *`]).join(", ");
+function roleSelector(role: Role): string {
+  const elements = `:is(${roleElements[role].join(", ")})`;
+  const others = yieldsTo[role];
+  // keptElements only limits descendants: its broad class match also hits
+  // layout wrappers, whose paragraphs should still change.
+  return (
+    `${elements}${outside(others)}${specificityBoost},\n` +
+    `${elements} ${outside([...others, ...keptElements])}${specificityBoost}`
+  );
+}
 
-const ruleSelector = `${text}${specificityBoost},\n${text} :not(${excluded})${specificityBoost}`;
-
-/** Complete stylesheet that shows a page's body text in `fontName`. */
-export function fontCss(fontName: string): string {
-  return `${ruleSelector} {\n  font-family: ${fontFamilyValue(fontName)} !important;\n}\n`;
+/** Complete stylesheet that shows a page in `fonts`; empty when none is set. */
+export function fontCss(fonts: Fonts): string {
+  return roles
+    .map((role) => {
+      const font = fonts[role];
+      return font
+        ? `${roleSelector(role)} {\n  font-family: ${fontFamilyValue(font, role)} !important;\n}\n`
+        : "";
+    })
+    .join("");
 }

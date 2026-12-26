@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Page the browser test changes the font of. To cover a new case, add an
-     element whose data-body is "replaced" or "kept". -->
+     element whose data-role is the role that changes it, or "kept". -->
 <title>Fixture</title>
 <style>
   /* Hostile site styles */
@@ -13,22 +13,31 @@
   .post p span.fancy { font-family: Georgia !important; }
   .icon-star { font-family: "Material Icons", Georgia; }
   code, pre { font-family: Menlo, monospace; }
+  var { font-family: "Site Math", serif; }
+  h1, h3 { font-family: "Site Heading", serif; }
 </style>
 </head>
 <body>
 <div class="post">
-  <h1 data-body="kept">Heading</h1>
-  <p data-body="replaced">Para
-    <span class="fancy" data-body="replaced">fancy span</span>
-    <code data-body="kept">inline code</code>
-    <span class="icon-star" data-body="kept">star</span></p>
+  <h1 data-role="headings">Heading <em data-role="headings">emphasis</em>
+    <code data-role="code">code in heading</code>
+    <span class="icon-star" data-role="kept">star</span></h1>
+  <div role="heading" data-role="headings"><p data-role="headings">ARIA heading</p></div>
+  <p data-role="body">Para
+    <span class="fancy" data-role="body">fancy span</span>
+    <code data-role="code">inline <var data-role="code">code</var></code>
+    <var data-role="kept">x</var>
+    <span class="icon-star" data-role="kept">star</span></p>
   <ul>
-    <li data-body="replaced">List item <a href="#" data-body="replaced">link</a></li>
-    <li><pre><span data-body="kept">nested pre in li</span></pre></li>
+    <li data-role="body">List item <a href="#" data-role="body">link</a></li>
+    <li><pre><span data-role="code">nested pre in li</span></pre></li>
+    <li><h3 data-role="headings">Heading in li <a href="#" data-role="headings">link</a></h3></li>
   </ul>
-  <pre data-body="kept"><span data-body="kept">x = 1</span></pre>
-  <blockquote data-body="replaced">Quote</blockquote>
-  <table><tr><td data-body="replaced">Cell</td></tr></table>
+  <pre data-role="code"><span data-role="code">x = 1</span></pre>
+  <pre><ol><li data-role="code">numbered line</li></ol></pre>
+  <div data-role="kept">Text outside any role</div>
+  <blockquote data-role="body">Quote</blockquote>
+  <table><tr><td data-role="body">Cell</td></tr></table>
 </div>
 </body>
 </html>

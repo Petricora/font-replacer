@@ -2,8 +2,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  cssString, fontCss, fontFamilies, fontFamilyValue, normalizeFontName, specificityBoost, textElements,
+  cssString, fontCss, fontFamilies, fontFamilyValue, normalizeFontName, roleElements, specificityBoost,
 } from "../src/css.ts";
+import { roles } from "../src/roles.ts";
 
 test("normalizeFontName cleans up typed names", () => {
   assert.equal(normalizeFontName("  Iowan   Old Style "), "Iowan Old Style");
@@ -41,19 +42,31 @@ test("nothing a user types can close the CSS string", () => {
   }
 });
 
-test("fontCss sets only font-family, on text but not code", () => {
-  const sheet = fontCss("Iowan Old Style");
+test("fontCss sets only font-family, for the chosen roles", () => {
+  const sheet = fontCss({ body: "Iowan Old Style" });
   assert.ok(sheet.includes('font-family: "Iowan Old Style", sans-serif !important;'));
   assert.deepEqual([...sheet.matchAll(/\n\s+([a-z-]+):/g)].map((match) => match[1]), ["font-family"]);
-  for (const element of textElements) assert.ok(sheet.includes(element));
+  for (const element of roleElements.body) assert.ok(sheet.includes(element));
   assert.ok(sheet.includes("pre, pre *"));
   assert.ok(sheet.includes("code, code *"));
+  assert.ok(sheet.includes("h1, h1 *"));
   assert.ok(sheet.includes(specificityBoost));
+  assert.equal(fontCss({}), "");
+});
+
+test("each role gets its own rule and a fitting generic fallback", () => {
+  const sheet = fontCss({ code: "Fira Code", headings: "Georgia", body: "Verdana" });
+  assert.deepEqual([...sheet.matchAll(/font-family: (.*) !important;/g)].map((match) => match[1]), [
+    '"Verdana", sans-serif', '"Georgia", sans-serif', '"Fira Code", monospace',
+  ]);
+  for (const role of roles) {
+    assert.equal(fontCss({ [role]: "Georgia" }).match(/\{/g)?.length, 1);
+  }
 });
 
 test("bundled fonts get our copy as a fallback after the real name", () => {
   assert.deepEqual(fontFamilies("OpenDyslexic"), ["OpenDyslexic", "Font Replacer OpenDyslexic"]);
-  assert.equal(fontFamilyValue("literata"), '"literata", "Font Replacer Literata", sans-serif');
+  assert.equal(fontFamilyValue("literata", "body"), '"literata", "Font Replacer Literata", sans-serif');
   assert.deepEqual(fontFamilies("Georgia"), ["Georgia"]);
-  assert.equal(fontFamilyValue("Georgia"), '"Georgia", sans-serif');
+  assert.equal(fontFamilyValue("Georgia", "body"), '"Georgia", sans-serif');
 });

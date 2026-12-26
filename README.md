@@ -1,19 +1,28 @@
 # Font Replacer
 
-A Firefox extension that shows any website's body text in a font you choose, remembered for each site.
+A Firefox extension that shows any website's body text, headings and code in the fonts you choose, remembered for each site.
 
-> Based on [Reading Font Switcher](https://github.com/bemica/reading-font-switcher) by Mica Beneke (GPL-3.0-or-later). This is a modified version: it was ported from ClojureScript to TypeScript in December 2026.
+> Based on [Reading Font Switcher](https://github.com/bemica/reading-font-switcher) by Mica Beneke (GPL-3.0-or-later). This is a modified version: it was ported from ClojureScript to TypeScript in December 2026, and gained separate heading and code fonts.
 
-Only the typeface of paragraphs, lists, quotes, captions and tables changes. Layout, sizes, colours, headings, code and icons stay as the site designed them.
+Only typefaces change. Layout, colours and icons stay as the site designed them.
+
+| Field | Changes |
+|---|---|
+| **Body text** | Paragraphs, lists, quotes, captions and tables |
+| **Headings** | Headings of every level |
+| **Code** | Code blocks, inline code and keyboard keys |
+
+Two side effects are possible. Headings that a site doesn't style itself can pick up the body font when they sit inside a list, table or quote. Code can get slightly larger on sites that never set its size.
 
 ## Using it
 
 1. Open a website, then open Font Replacer from the toolbar (on Android: **⋮ → Extensions**).
-2. Type the name of a font installed on your device and press **Apply**, or pick an included font.
+2. For each kind of text you want to change, type the name of a font installed on your device or pick an included one. A blank field keeps the site's own font.
+3. Press **Apply**.
 
-**Reset site** brings back the site's own font.
+**Reset site** clears all three fields and brings back the site's own fonts.
 
-The included fonts work everywhere, including Android, and cover Latin-alphabet languages:
+The included fonts work everywhere, including Android, and cover Latin-alphabet languages. None of them is monospaced, so the Code field doesn't list them:
 
 | Font | Good for |
 |---|---|

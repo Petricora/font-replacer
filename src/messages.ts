@@ -4,6 +4,8 @@
  * browser.tabs.sendMessage / browser.runtime.onMessage. Only one message exists.
  */
 
+import type { Fonts, Role } from "./roles.ts";
+
 export interface GetStatusRequest {
   type: "get-status";
 }
@@ -11,10 +13,10 @@ export interface GetStatusRequest {
 export interface SiteStatus {
   /** location.hostname of the tab. */
   hostname: string;
-  /** The font stored for this site. */
-  font: string | null;
-  /** Whether `font` is available on this page; null when no font is stored. */
-  detected: boolean | null;
+  /** The fonts stored for this site. */
+  fonts: Fonts;
+  /** Roles whose stored font isn't available on this page. */
+  missing: Role[];
 }
 
 export const getStatusRequest: GetStatusRequest = { type: "get-status" };
