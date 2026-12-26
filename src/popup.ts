@@ -81,6 +81,9 @@ function identifyDefaults(): Map<string, string | undefined> {
 }
 let defaultNames = identifyDefaults();
 
+/** A font that comes with Windows and macOS, and is easy to recognize. */
+const EXAMPLE_FONT = "Georgia";
+
 /** Font names can take a moment to become available (see isInstalled). */
 const RECHECK_MS = 1000;
 const recheckDelay = () => new Promise((done) => setTimeout(done, RECHECK_MS));
@@ -157,10 +160,15 @@ function renderFields(): void {
   resetButton.hidden = Object.keys(current.fonts).length === 0;
 }
 
-/** Why the page can't show `font`. */
-async function explainMissing(font: string): Promise<string> {
-  // This page sees every installed font, unlike websites.
-  return (await isFontAvailable(font)) ? "Blocked by tracking protection." : "Not installed.";
+/** Whether `font`, which the page can't show, is installed but hidden from websites. */
+function isBlocked(font: string): Promise<boolean> {
+  // The popup itself sees every installed font.
+  return isFontAvailable(font);
+}
+
+async function savedFontWarning(font: string): Promise<string> {
+  const reason = (await isBlocked(font)) ? "Blocked by tracking protection." : "Not installed.";
+  return `${reason} Showing your default font.`;
 }
 
 async function renderWarnings({ fonts, missing }: SiteStatus): Promise<void> {
@@ -170,7 +178,7 @@ async function renderWarnings({ fonts, missing }: SiteStatus): Promise<void> {
       if (!form.hidden) return;
       const font = fonts[role];
       warning.textContent =
-        font && missing.includes(role) ? `${await explainMissing(font)} Showing your default font.` : "";
+        font && missing.includes(role) ? await savedFontWarning(font) : "";
     }),
   );
 }
@@ -292,6 +300,17 @@ async function isMissing(tab: browser.tabs.Tab, font: string): Promise<boolean> 
   return (await askMissing(tab, [font])).length > 0;
 }
 
+/** Why the typed `font` can't be used, and what to do instead. */
+async function typedFontWarning(tab: browser.tabs.Tab, font: string): Promise<string> {
+  if (!(await isBlocked(font))) return "Not installed. Try another font.";
+  // Not every system has the example.
+  const example = (await askMissing(tab, [EXAMPLE_FONT])).length === 0 ? `, such as ${EXAMPLE_FONT}` : "";
+  return (
+    `Tracking protection only allows fonts that came with your system${example}. ` +
+    `To use “${font}”, make it a default font in your browser's settings, then choose it here under “Browser default”.`
+  );
+}
+
 /** Uses the font typed in `field`, or says why the page can't show it. */
 async function submitTyped(field: Field): Promise<void> {
   const { role, select, form, input, warning } = field;
@@ -304,8 +323,8 @@ async function submitTyped(field: Field): Promise<void> {
     // Tracking protection never blocks the browser's default fonts themselves.
     font = defaultFonts[role].find((generic) => identifyGeneric(generic, [typed]));
     if (!font) {
-      const reason = await explainMissing(typed);
-      if (!form.hidden && input.value === text) warning.textContent = `${reason} Try another font.`;
+      const message = await typedFontWarning(current.tab, typed);
+      if (!form.hidden && input.value === text) warning.textContent = message;
       return;
     }
   }

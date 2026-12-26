@@ -175,6 +175,27 @@ test("typing a font that doesn't exist explains why and changes nothing", async 
   await assertPageFonts({ body: "OpenDyslexic" });
 });
 
+test("typing a blocked font explains which fonts work", async () => {
+  await withPopup(async (popup) => {
+    // Like a font hidden by tracking protection, this one only exists for the popup.
+    await firefox.evaluate(popup, `(() => {
+      const file = "url(../fonts/opendyslexic/opendyslexic-latin-400-normal.woff2)";
+      document.fonts.add(new FontFace("Hidden Font", file));
+    })()`);
+    await chooseFont(popup, "body", "Hidden Font");
+    assert.match((await warnings(popup))[1]!, new RegExp(
+      "^Tracking protection only allows fonts that came with your system(, such as Georgia)?\\. " +
+      "To use “Hidden Font”, make it a default font in your browser's settings, " +
+      "then choose it here under “Browser default”\\.$",
+    ));
+    await firefox.send("browsingContext.setViewport", { context: popup, viewport: { width: 400, height: 320 } });
+    mkdirSync("out", { recursive: true });
+    const { data } = await firefox.send("browsingContext.captureScreenshot", { context: popup });
+    writeFileSync("out/popup-blocked.png", Buffer.from(data, "base64"));
+  });
+  await assertPageFonts({ body: "OpenDyslexic" });
+});
+
 test("a saved font that the page can't show has a warning and can't be chosen elsewhere", async () => {
   await saveDirectly({ body: "OpenDyslexic", code: "No Such Font 123" });
   await withPopup(async (popup) => {

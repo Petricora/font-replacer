@@ -44,7 +44,7 @@ The included fonts work everywhere, including Android, and cover Latin-alphabet 
 ### If a font isn't found
 
 - Use the *family* name. Windows: **Settings → Personalization → Fonts**. macOS: **Font Book**. Linux: `fc-list : family`.
-- Private windows and Strict tracking protection hide some installed fonts from websites. Included fonts and **Browser default** still work there, so you can set the font you want as the default in your browser's settings.
+- Private windows and Strict tracking protection hide some installed fonts from websites. Included fonts and fonts that came with your system still work there. So does any font that you make a default in your browser's settings: choose it under **Browser default**.
 
 ### If the popup says it isn't running on the page
 
