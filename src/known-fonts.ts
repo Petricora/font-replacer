@@ -6,22 +6,22 @@
  * is missing here. Windows lists some weights as fonts of their own; those come
  * last, so that a plain name wins if both measure the same.
  */
-export const knownFonts: readonly string[] = [
+const commonFonts = [
   "Aptos", "Arial", "Avenir Next", "Bahnschrift", "Baskerville", "Book Antiqua", "Calibri",
-  "Cambria", "Candara", "Cantarell", "Charter", "Comic Sans MS", "Constantia", "Corbel",
-  "Crimson Pro", "DejaVu Sans", "DejaVu Serif", "EB Garamond", "Fira Sans",
+  "Cambria", "Candara", "Charter", "Comic Sans MS", "Constantia", "Corbel",
+  "Crimson Pro", "EB Garamond", "Fira Sans",
   "Franklin Gothic Medium", "Futura", "Garamond", "Geneva", "Georgia", "Gill Sans",
   "Helvetica Neue", "Hoefler Text", "IBM Plex Sans", "IBM Plex Serif", "Inter",
-  "Iowan Old Style", "Lato", "Liberation Sans", "Liberation Serif", "Lora", "Lucida Grande",
-  "Merriweather", "Montserrat", "New York", "Noto Sans", "Noto Serif", "Nunito", "Open Sans",
+  "Iowan Old Style", "Lato", "Lora", "Lucida Grande",
+  "Merriweather", "Montserrat", "New York", "Nunito", "Open Sans",
   "Optima", "PT Sans", "PT Serif", "Palatino", "Palatino Linotype", "Poppins", "Raleway",
   "Roboto", "Roboto Slab", "Rubik", "Segoe UI", "Sitka Text", "Source Sans 3",
   "Source Sans Pro", "Source Serif 4", "Source Serif Pro", "Tahoma", "Times New Roman",
-  "Trebuchet MS", "Ubuntu", "Verdana", "Work Sans",
-  "Cascadia Code", "Cascadia Mono", "Consolas", "Courier New", "DejaVu Sans Mono", "Fira Code",
+  "Trebuchet MS", "Verdana", "Work Sans",
+  "Cascadia Code", "Cascadia Mono", "Consolas", "Courier New", "Fira Code",
   "Fira Mono", "Hack", "IBM Plex Mono", "Inconsolata", "Iosevka", "JetBrains Mono",
-  "Liberation Mono", "Lucida Console", "Menlo", "Monaco", "Noto Sans Mono", "PT Mono",
-  "Roboto Mono", "SF Mono", "Source Code Pro", "Ubuntu Mono",
+  "Lucida Console", "Menlo", "Monaco", "PT Mono",
+  "Roboto Mono", "SF Mono", "Source Code Pro",
   "Fira Sans Book", "Fira Sans Light", "Fira Sans Medium", "IBM Plex Sans Light",
   "IBM Plex Sans Medium", "IBM Plex Sans Text", "IBM Plex Serif Light", "IBM Plex Serif Medium",
   "IBM Plex Serif Text", "Inter Light", "Inter Medium", "Open Sans Light", "Open Sans Medium",
@@ -32,3 +32,22 @@ export const knownFonts: readonly string[] = [
   "IBM Plex Mono Text", "JetBrains Mono Light", "JetBrains Mono Medium", "JetBrains Mono NL",
   "Roboto Mono Light", "Roboto Mono Medium", "Source Code Pro Light", "Source Code Pro Medium",
 ];
+
+/** Fonts that mostly come with Linux. */
+const linuxFonts = [
+  "Adwaita Sans", "C059", "Caladea", "Cantarell", "Carlito", "DejaVu Sans", "DejaVu Serif",
+  "FreeSans", "FreeSerif", "Gelasio", "Liberation Sans", "Liberation Serif", "Nimbus Roman",
+  "Nimbus Sans", "Noto Sans", "Noto Serif", "P052", "Red Hat Text", "TeX Gyre Heros",
+  "TeX Gyre Pagella", "TeX Gyre Termes", "Ubuntu", "Ubuntu Sans",
+  "Adwaita Mono", "DejaVu Sans Mono", "FreeMono", "Liberation Mono", "Nimbus Mono PS",
+  "Noto Sans Mono", "Red Hat Mono", "Ubuntu Mono", "Ubuntu Sans Mono",
+];
+
+/**
+ * All known fonts, in the order to compare them. Linux answers requests for a
+ * missing font with a similar one, such as Liberation Sans for Arial, so there
+ * the real names have to come first.
+ */
+export function knownFonts(isLinux: boolean): string[] {
+  return isLinux ? [...linuxFonts, ...commonFonts] : [...commonFonts, ...linuxFonts];
+}

@@ -2,7 +2,7 @@
 // Shared by the browser tests. Each test file gets its own Firefox with the
 // built extension, so `npm run test:browser` runs the files at the same time.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { type Server, createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
@@ -18,6 +18,11 @@ const uuid = "7d0f1a52-5c1e-4a39-9d7e-0f6f3c1b2a90";
 const popupUrl = `moz-extension://${uuid}/popup/popup.html`;
 export const settingsUrl = `moz-extension://${uuid}/settings/settings.html`;
 
+const isLinux = process.platform === "linux";
+// Installed fonts that Firefox also allows in private windows.
+export const siteFont = isLinux ? "Liberation Serif" : "Georgia";
+export const otherFont = isLinux ? "DejaVu Sans" : "Verdana";
+
 let server: Server;
 export let firefox: Firefox;
 export let site: string;
@@ -30,7 +35,7 @@ export function setPage(context: string): void {
 }
 
 before(async () => {
-  const fixture = readFileSync("test/browser/fixture.html");
+  const fixture = readFileSync("test/browser/fixture.html", "utf8").replaceAll("SITE_FONT", siteFont);
   server = createServer((_request, response) => {
     // Forbid web fonts, to prove that bundled fonts work regardless.
     response.setHeader("Content-Security-Policy", "font-src 'none'");
@@ -68,6 +73,22 @@ export async function waitFor(context: string, expression: string): Promise<void
     await new Promise((done) => setTimeout(done, 50));
   }
   assert.fail(`Timed out waiting for: ${expression}`);
+}
+
+/** Saves a picture of an extension page, laid out `width` pixels wide, in out/ for people to look at. */
+export async function takeScreenshot(tab: string, name: string, width: number): Promise<void> {
+  // Firefox doesn't let tests resize the window of an extension page.
+  const height = await firefox.evaluate(tab, `(() => {
+    document.documentElement.style.width = "${width}px";
+    return document.documentElement.offsetHeight;
+  })()`);
+  const { data } = await firefox.send("browsingContext.captureScreenshot", {
+    context: tab,
+    clip: { type: "box", x: 0, y: 0, width, height },
+  });
+  await firefox.evaluate(tab, `void (document.documentElement.style.width = "")`);
+  mkdirSync("out", { recursive: true });
+  writeFileSync(`out/${name}.png`, Buffer.from(data, "base64"));
 }
 
 /** Opens `url` in a background tab of the same window, runs `use`, then closes it. */

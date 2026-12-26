@@ -75,6 +75,8 @@ To try it, open `about:debugging#/runtime/this-firefox` in Firefox, choose **Loa
 | `npm run lint` | Runs Mozilla's extension linter |
 | `npm run package` | Builds a zip in `web-ext-artifacts/` |
 
+On Linux, the browser tests need the DejaVu and Liberation fonts. The tests also run on GitHub, on Windows and Linux: open the **Actions** tab, choose **Test**, then **Run workflow**.
+
 If the browser tests can't find Firefox, set the `FIREFOX` environment variable to the path of its executable.
 
 ## License

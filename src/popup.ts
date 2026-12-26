@@ -73,16 +73,18 @@ interface Current extends SiteStatus {
 /** The site the popup is showing, once known. */
 let current: Current | null = null;
 
+const isLinux = navigator.userAgent.includes("Linux");
+
 /** The real names of the browser's default fonts, where we can tell. */
 function identifyDefaults(): Map<string, string | undefined> {
-  const installed = [...knownFonts, ...bundledFonts.map(({ family }) => family)].filter(isInstalled);
+  const installed = [...knownFonts(isLinux), ...bundledFonts.map(({ family }) => family)].filter(isInstalled);
   const generics = Object.keys(genericLabels) as GenericFont[];
   return new Map(generics.map((generic) => [generic, identifyGeneric(generic, installed)]));
 }
 let defaultNames = identifyDefaults();
 
-/** A font that comes with Windows and macOS, and is easy to recognize. */
-const EXAMPLE_FONT = "Georgia";
+/** A font that comes with the system: with Ubuntu and Fedora, or with Windows and macOS. */
+const EXAMPLE_FONT = isLinux ? "Liberation Sans" : "Georgia";
 
 /** Font names can take a moment to become available (see isInstalled). */
 const RECHECK_MS = 1000;

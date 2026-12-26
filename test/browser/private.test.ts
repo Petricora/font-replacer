@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  applyFonts, assertPageFonts, firefox, navigate, page, reloadWithFonts, setPage, settingsUrl, site, waitFor,
+  applyFonts, assertPageFonts, firefox, navigate, otherFont, page, reloadWithFonts, setPage, settingsUrl, site, waitFor,
   withPopup, withTab,
 } from "./harness.ts";
 
@@ -58,15 +58,15 @@ test("private windows start with the saved fonts, but never save their own", asy
   await inPrivateWindow(async () => {
     await reloadWithFonts();
     await assertPageFonts({ headings: "OpenDyslexic" });
-    assert.equal(await applyFonts({ body: "Verdana" }), "ok");
-    await assertPageFonts({ body: "Verdana" });
+    assert.equal(await applyFonts({ body: otherFont }), "ok");
+    await assertPageFonts({ body: otherFont });
     await reloadWithFonts();
-    await assertPageFonts({ body: "Verdana" });
-    assert.deepEqual(await yourFonts(), ["Verdana"]);
+    await assertPageFonts({ body: otherFont });
+    assert.deepEqual(await yourFonts(), [otherFont]);
     // Going back to the site's own fonts must hide the saved ones too.
     await applyFonts({});
     await assertPageFonts({});
-    await applyFonts({ code: "Verdana" });
+    await applyFonts({ code: otherFont });
 
     const privatePage = page;
     setPage(normalPage);

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Uses the settings page: the theme and the list of sites.
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import {
-  applyFonts, assertPageFonts, firefox, navigate, otherSite, page, settingsUrl, site, waitFor, withPopup, withTab,
+  applyFonts, assertPageFonts, firefox, navigate, otherFont, otherSite, page, settingsUrl, site, takeScreenshot, waitFor,
+  withPopup, withTab,
 } from "./harness.ts";
 
 const sites = `[...document.querySelectorAll("#sites li div")].map((el) => [...el.children].map((part) => part.textContent))`;
@@ -46,17 +46,14 @@ test("the gear opens the settings", async () => {
 test("sites are listed with their fonts and can be removed", async () => {
   await applyFonts({ body: "OpenDyslexic", code: "monospace" });
   await navigate(page, otherSite);
-  await applyFonts({ headings: "Georgia" });
+  await applyFonts({ headings: otherFont });
   await withTab(settingsUrl, async (settings) => {
     await waitFor(settings, `document.querySelectorAll("#sites li").length === 2`);
     assert.deepEqual(await firefox.evaluate(settings, sites), [
       ["127.0.0.1", "Body text: OpenDyslexic, Code: browser default (monospace)"],
-      ["localhost", "Headings: Georgia"],
+      ["localhost", `Headings: ${otherFont}`],
     ]);
-    await firefox.send("browsingContext.setViewport", { context: settings, viewport: { width: 700, height: 420 } });
-    mkdirSync("out", { recursive: true });
-    const { data } = await firefox.send("browsingContext.captureScreenshot", { context: settings });
-    writeFileSync("out/settings.png", Buffer.from(data, "base64"));
+    await takeScreenshot(settings, "settings", 700);
 
     await firefox.evaluate(settings, `document.querySelectorAll("#sites button")[1].click()`);
     await waitFor(settings, `document.getElementById("status").textContent === "✓ Removed localhost"`);
@@ -67,7 +64,7 @@ test("sites are listed with their fonts and can be removed", async () => {
 });
 
 test("all sites can be removed together, after confirming", async () => {
-  await applyFonts({ headings: "Georgia" });
+  await applyFonts({ headings: otherFont });
   await withTab(settingsUrl, async (settings) => {
     await waitFor(settings, `document.querySelectorAll("#sites li").length === 2`);
     const clickRemoveAll = (answer: boolean) =>

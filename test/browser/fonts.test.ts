@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Changes the fonts of a real page through the real popup.
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import { type Fonts, type Role, roles } from "../../src/roles.ts";
 import {
   applyFonts, assertPageFonts, chooseFont, firefox, navigate, otherSite, page, reloadWithFonts, runAndWait, settingsUrl,
-  site, waitFor, warnings, withPopup, withTab,
+  otherFont, site, siteFont, takeScreenshot, waitFor, warnings, withPopup, withTab,
 } from "./harness.ts";
 
 test("a page without stored fonts is untouched", async () => {
@@ -59,7 +58,7 @@ test("the popup shows the chosen font, and offers the site's own", async () => {
     // Even while the page shows another font, the list knows the site's own.
     assert.equal(
       await firefox.evaluate(popup, `document.getElementById("body-font").options[0].textContent`),
-      "Site's own: Georgia",
+      `Site's own: ${siteFont}`,
     );
   });
 });
@@ -128,7 +127,6 @@ test("the text field takes the dropdown's place, and can be cancelled", async ()
       const { x, y, width, height } = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
       return [x, y, width, height, document.body.offsetHeight];
     })()`);
-    await firefox.send("browsingContext.setViewport", { context: popup, viewport: { width: 400, height: 260 } });
     const before = await size("#body-font");
     await firefox.evaluate(popup, `(() => {
       const select = document.getElementById("body-font");
@@ -137,9 +135,7 @@ test("the text field takes the dropdown's place, and can be cancelled", async ()
     })()`);
     assert.deepEqual(await size("#body-font + form"), before);
     assert.equal(await firefox.evaluate(popup, `document.getElementById("body-font").hidden`), true);
-    mkdirSync("out", { recursive: true });
-    const { data } = await firefox.send("browsingContext.captureScreenshot", { context: popup });
-    writeFileSync("out/popup-typing.png", Buffer.from(data, "base64"));
+    await takeScreenshot(popup, "popup-typing", 400);
     await firefox.evaluate(popup, `document.querySelector("#body-font + form .cancel").click()`);
     assert.deepEqual(await size("#body-font"), before);
     assert.equal(await firefox.evaluate(popup, `document.getElementById("body-font").value`), "OpenDyslexic");
@@ -149,11 +145,11 @@ test("the text field takes the dropdown's place, and can be cancelled", async ()
 });
 
 test("typed fonts are offered for every role, on every site", async () => {
-  await applyFonts({ body: "Georgia", code: "OpenDyslexic" });
+  await applyFonts({ body: otherFont, code: "OpenDyslexic" });
   await navigate(page, otherSite);
   await assertPageFonts({});
   await withPopup(async (popup) => {
-    for (const role of roles) assert.deepEqual((await listedFonts(popup, role))["Your fonts"], ["Georgia"]);
+    for (const role of roles) assert.deepEqual((await listedFonts(popup, role))["Your fonts"], [otherFont]);
   });
   await reloadWithFonts();
 });
@@ -184,14 +180,11 @@ test("typing a blocked font explains which fonts work", async () => {
     })()`);
     await chooseFont(popup, "body", "Hidden Font");
     assert.match((await warnings(popup))[1]!, new RegExp(
-      "^Tracking protection only allows fonts that came with your system(, such as Georgia)?\\. " +
+      "^Tracking protection only allows fonts that came with your system(, such as (Georgia|Liberation Sans))?\\. " +
       "To use “Hidden Font”, make it a default font in your browser's settings, " +
       "then choose it here under “Browser default”\\.$",
     ));
-    await firefox.send("browsingContext.setViewport", { context: popup, viewport: { width: 400, height: 320 } });
-    mkdirSync("out", { recursive: true });
-    const { data } = await firefox.send("browsingContext.captureScreenshot", { context: popup });
-    writeFileSync("out/popup-blocked.png", Buffer.from(data, "base64"));
+    await takeScreenshot(popup, "popup-blocked", 400);
   });
   await assertPageFonts({ body: "OpenDyslexic" });
 });
@@ -210,10 +203,7 @@ test("a saved font that the page can't show has a warning and can't be chosen el
       await firefox.evaluate(popup, `[...document.querySelectorAll("option:disabled")].every((el) => el.value === "No Such Font 123")`),
       true,
     );
-    await firefox.send("browsingContext.setViewport", { context: popup, viewport: { width: 400, height: 400 } });
-    mkdirSync("out", { recursive: true });
-    const { data } = await firefox.send("browsingContext.captureScreenshot", { context: popup });
-    writeFileSync("out/popup.png", Buffer.from(data, "base64"));
+    await takeScreenshot(popup, "popup", 400);
   });
 });
 
