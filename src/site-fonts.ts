@@ -37,7 +37,8 @@ export function findSiteFonts(ourStyle: HTMLStyleElement | null): Fonts {
   try {
     const fonts: Fonts = {};
     for (const role of roles) {
-      const elements = [...document.querySelectorAll(roleElementSelector(role))].slice(0, MAX_ELEMENTS);
+      // Keyboard keys often have the font of the buttons around them, not the code font.
+      const elements = [...document.querySelectorAll(`${roleElementSelector(role)}:not(kbd)`)].slice(0, MAX_ELEMENTS);
       const value = mostUsedValue(elements);
       const font = value && firstRendered(value);
       if (font) fonts[role] = font;

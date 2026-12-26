@@ -10,7 +10,7 @@ Only typefaces change. Layout, colors and icons stay as the site designed them.
 |---|---|
 | **Headings** | Headings of every level |
 | **Body text** | Paragraphs, lists, quotes, captions and tables |
-| **Code** | Code blocks, inline code, keyboard keys, and files and diffs on GitHub |
+| **Code** | Code blocks, inline code, keyboard keys, files and diffs on GitHub, and CodeMirror 6 editors (GitHub's file editor is one) |
 
 Two side effects are possible. Headings that a site doesn't style itself can pick up the body font when they sit inside a list, table or quote. Code can get slightly larger on sites that never set its size.
 

@@ -31,15 +31,24 @@ function findStyle(): HTMLStyleElement | null {
   return document.querySelector<HTMLStyleElement>(`style#${styleElementId}`);
 }
 
+/**
+ * Makes open CodeMirror editors measure their text again. They remember where
+ * everything is, so after a font change the cursor and clicks would be off until
+ * the next keystroke. They can't notice a new font, but do react to a resize.
+ */
+function remeasureEditors(): void {
+  if (document.querySelector(".cm-scroller")) window.dispatchEvent(new Event("resize"));
+}
+
 /** Adds or updates our <style> for `fonts`; removes it when none is set. */
 function applyFonts(fonts: Fonts): void {
   const existing = findStyle();
   const css = fontCss(fonts);
+  void Promise.all(Object.values(fonts).map(ensureFontReady)).then(remeasureEditors);
   if (!css) {
     existing?.remove();
     return;
   }
-  for (const font of Object.values(fonts)) void ensureFontReady(font);
   const style = existing ?? document.createElement("style");
   style.id = styleElementId;
   // textContent, never innerHTML: the CSS is text, not markup.

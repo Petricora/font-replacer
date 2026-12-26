@@ -19,6 +19,9 @@ const codeClasses = [
   // GitHub: the invisible text field over a file, for the cursor and selection.
   // It must have the same font as the lines below it.
   '[class*="BlobTextarea"]',
+  // The CodeMirror 6 editor, which GitHub uses to edit files: its lines and line
+  // numbers. Its search panel and menus are outside this element.
+  ".cm-scroller",
 ];
 
 /**

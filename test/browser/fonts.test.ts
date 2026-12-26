@@ -63,6 +63,29 @@ test("the popup shows the chosen font, and offers the site's own", async () => {
   });
 });
 
+test("keyboard keys don't decide what the site's own code font is", async () => {
+  await firefox.evaluate(page, `document.body.insertAdjacentHTML("beforeend",
+    '<kbd id="keys" style="font-family: ${otherFont}">' + "Ctrl ".repeat(200) + "</kbd>")`);
+  await withPopup(async (popup) => {
+    const label = await firefox.evaluate(popup, `document.getElementById("code-font").options[0].textContent`);
+    assert.match(label, /^Site's own/);
+    assert.ok(!label.includes(otherFont), label);
+  });
+  await firefox.evaluate(page, `document.getElementById("keys").remove()`);
+});
+
+test("open editors are told to measure their text again after every font change", async () => {
+  await firefox.evaluate(page, `(() => {
+    window.resizes = 0;
+    window.addEventListener("resize", () => window.resizes++);
+  })()`);
+  await applyFonts({ code: otherFont });
+  await waitFor(page, "window.resizes > 0");
+  await firefox.evaluate(page, "void (window.resizes = 0)");
+  await applyFonts({});
+  await waitFor(page, "window.resizes > 0");
+});
+
 test("each role has its own font, and works without the others", async () => {
   const all = { body: "OpenDyslexic", headings: "Atkinson Hyperlegible", code: "Atkinson Hyperlegible Mono" };
   assert.equal(await applyFonts(all), "ok");
