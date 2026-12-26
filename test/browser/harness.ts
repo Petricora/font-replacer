@@ -93,13 +93,10 @@ export function withPopup(use: (popup: string) => Promise<void>): Promise<void> 
   });
 }
 
-/** Runs `script`, which chooses a font, and waits until the popup reports the result. */
+/** Runs `script`, which chooses a font, and waits until the popup is done with it. */
 export async function runAndWait(popup: string, script: string): Promise<void> {
-  await firefox.evaluate(popup, `(() => {
-    for (const line of document.querySelectorAll("[role=status]")) line.textContent = "";
-    ${script}
-  })()`);
-  await waitFor(popup, `[...document.querySelectorAll("[role=status]")].some((line) => line.textContent)`);
+  await firefox.evaluate(popup, `(() => { ${script} })()`);
+  await waitFor(popup, `document.getElementById("fields").ariaBusy === "false"`);
 }
 
 /** Chooses `font` for `role` in the popup, typing its name if it isn't listed. */
@@ -117,7 +114,7 @@ export function chooseFont(popup: string, role: Role, font: string | undefined):
   `);
 }
 
-/** Sets all three roles through the popup and returns whether every font was found. */
+/** Sets all three roles through the popup and returns whether the page can show every font. */
 export async function applyFonts(fonts: Fonts): Promise<"ok" | "warn"> {
   let warned = false;
   await withPopup(async (popup) => {

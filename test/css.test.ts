@@ -57,7 +57,7 @@ test("fontCss sets only font-family, for the chosen roles", () => {
 test("each role gets its own rule and a fitting generic fallback", () => {
   const sheet = fontCss({ code: "Fira Code", headings: "Georgia", body: "Verdana" });
   assert.deepEqual([...sheet.matchAll(/font-family: (.*) !important;/g)].map((match) => match[1]), [
-    '"Verdana", sans-serif', '"Georgia", sans-serif', '"Fira Code", monospace',
+    '"Georgia", sans-serif', '"Verdana", sans-serif', '"Fira Code", monospace',
   ]);
   for (const role of roles) {
     assert.equal(fontCss({ [role]: "Georgia" }).match(/\{/g)?.length, 1);

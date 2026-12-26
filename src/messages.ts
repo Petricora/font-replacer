@@ -12,13 +12,19 @@ export interface GetStatusRequest {
   type: "get-status";
 }
 
+/** Asks which of `fonts` the page can't show; the answer is a list of them. */
+export interface FindMissingRequest {
+  type: "find-missing";
+  fonts: string[];
+}
+
 /** Says that the fonts for the site `key` changed in private windows. */
 export interface FontsChangedMessage {
   type: "fonts-changed";
   key: string;
 }
 
-export type TabMessage = GetStatusRequest | FontsChangedMessage;
+export type TabMessage = GetStatusRequest | FindMissingRequest | FontsChangedMessage;
 
 export interface SiteStatus {
   /** location.hostname of the tab. */

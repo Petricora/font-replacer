@@ -40,21 +40,25 @@ function applyFonts(fonts: Fonts): void {
   if (!style.isConnected) (document.head ?? document.documentElement).append(style);
 }
 
-async function getStatus(key: string): Promise<SiteStatus> {
-  const fonts = await getFonts(key);
+/** The fonts among `fonts` that this page can't show. */
+async function findMissing(fonts: string[]): Promise<string[]> {
   const missing = await Promise.all(
-    roles.map(async (role) => {
-      const font = fonts[role];
-      if (!font) return [];
+    fonts.map(async (font) => {
       await ensureFontReady(font);
-      return (await isFontAvailable(font)) ? [] : [role];
+      return (await isFontAvailable(font)) ? [] : [font];
     }),
   );
+  return missing.flat();
+}
+
+async function getStatus(key: string): Promise<SiteStatus> {
+  const fonts = await getFonts(key);
+  const missing = await findMissing(Object.values(fonts));
   const style = document.getElementById(styleElementId);
   return {
     hostname: location.hostname,
     fonts,
-    missing: missing.flat(),
+    missing: roles.filter((role) => missing.includes(fonts[role] ?? "")),
     siteFonts: findSiteFonts(style instanceof HTMLStyleElement ? style : null),
   };
 }
@@ -63,9 +67,12 @@ const key = siteKey(location.hostname);
 if (key && document.documentElement?.localName === "html") {
   // Returning a promise from the listener sends its value back. Only our own
   // popup can send these messages; web pages can't.
-  browser.runtime.onMessage.addListener((message: unknown) =>
-    (message as TabMessage).type === "get-status" ? getStatus(key) : undefined,
-  );
+  browser.runtime.onMessage.addListener((data: unknown) => {
+    const message = data as TabMessage;
+    if (message.type === "get-status") return getStatus(key);
+    if (message.type === "find-missing") return findMissing(message.fonts);
+    return undefined;
+  });
   onFontsChange(key, applyFonts);
   void getFonts(key).then(applyFonts);
 }

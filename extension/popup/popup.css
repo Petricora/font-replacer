@@ -6,13 +6,14 @@ body { min-width: 25rem; }    /* the width of desktop popups */
   body { min-width: 20rem; }
 }
 
-header { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0.5rem 0 1rem; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.5rem 0 1rem; }
 
-h1 { margin: 0; font-size: 1rem; }
+h1 { min-width: 0; margin: 0; font-size: 1.0625rem; font-weight: 600; overflow-wrap: anywhere; }
 
 #settings-button {
   display: grid;
   place-items: center;
+  flex: none;
   width: 2.5rem;
   padding: 0;
   border: 0;
@@ -21,10 +22,8 @@ h1 { margin: 0; font-size: 1rem; }
 #settings-button:hover { color: var(--fg); }
 
 /* Containment keeps long text from widening a desktop popup, which sizes to content. */
-main { padding: 0.5rem 1rem 1rem; contain: inline-size; }
-
-.site { color: var(--muted); overflow-wrap: anywhere; }
-.site strong { color: var(--fg); }
+header, main { contain: inline-size; }
+main { padding: 0.5rem 1rem 1rem; }
 
 button.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
 #grant { width: 100%; }
@@ -35,7 +34,19 @@ button.primary { border-color: var(--accent); background: var(--accent); color: 
   align-items: center;
   margin-bottom: 0.5rem;
 }
-.field label { font-weight: 600; }
+.field label { color: var(--muted); }
+.field label, .field select, .field input, .field button { font-size: 0.875rem; }
+
+/* A mouse needs less room than a finger. */
+@media (pointer: fine) {
+  .field select, .field input, .field button { min-height: 2.25rem; }
+}
+
+/* Small, upright group names (Firefox makes them italic). Fonts keep the normal look; the
+   ones that can't be chosen keep Firefox's grey. */
+optgroup { color: var(--muted); font-size: 0.75rem; font-style: normal; }
+option { font-size: 0.875rem; }
+option:enabled { color: var(--fg); }
 
 .other { display: flex; grid-column: 2; gap: 0.5rem; margin-top: 0.5rem; }
 .other[hidden] { display: none; }
@@ -43,8 +54,8 @@ button.primary { border-color: var(--accent); background: var(--accent); color: 
 
 /* Empty messages stay rendered: screen readers can miss text that appears
    together with its live region. */
-.warning { grid-column: 2; margin: 0.25rem 0 0; color: var(--warn); overflow-wrap: anywhere; }
+.warning { grid-column: 2; margin: 0.25rem 0 0; color: var(--warn); font-size: 0.8125rem; overflow-wrap: anywhere; }
 .warning:empty { margin: 0; }
 
-#reset { padding-inline: 0; border: 0; background: none; color: var(--muted); }
+#reset { min-height: 2rem; padding: 0; border: 0; background: none; color: var(--muted); font-size: 0.8125rem; }
 #reset:hover { color: var(--fg); text-decoration: underline; }

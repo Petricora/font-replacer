@@ -3,17 +3,18 @@
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
-import { type Role, roles } from "../../src/roles.ts";
+import { type Fonts, type Role, roles } from "../../src/roles.ts";
 import {
-  applyFonts, assertPageFonts, chooseFont, firefox, navigate, otherSite, page, reloadWithFonts, runAndWait, site,
-  waitFor, warnings, withPopup,
+  applyFonts, assertPageFonts, chooseFont, firefox, navigate, otherSite, page, reloadWithFonts, runAndWait, settingsUrl,
+  site, waitFor, warnings, withPopup, withTab,
 } from "./harness.ts";
 
 test("a page without stored fonts is untouched", async () => {
   await assertPageFonts({});
   await withPopup(async (popup) => {
     assert.equal(await firefox.evaluate(popup, `document.getElementById("fonts").hidden`), false);
-    assert.equal(await firefox.evaluate(popup, `document.getElementById("site").textContent`), "127.0.0.1");
+    assert.equal(await firefox.evaluate(popup, `document.getElementById("title").textContent`), "127.0.0.1");
+    assert.equal(await firefox.evaluate(popup, `document.getElementById("reset").hidden`), true);
   });
 });
 
@@ -52,8 +53,8 @@ test("the popup shows the chosen font, and offers the site's own", async () => {
   await withPopup(async (popup) => {
     const shown = await firefox.evaluate(popup, `[...document.querySelectorAll("select")]
       .map((select) => select.selectedOptions[0].textContent)`);
-    assert.equal(shown[0], "OpenDyslexic");
-    assert.match(shown[1], /^Site's own/);
+    assert.equal(shown[1], "OpenDyslexic");
+    assert.match(shown[0], /^Site's own/);
     assert.match(shown[2], /^Site's own/);
     // Even while the page shows another font, the list knows the site's own.
     assert.equal(
@@ -104,7 +105,7 @@ test("the browser's default fonts work without changing the text size", async ()
 
 test("the text field for other fonts changes nothing until it is submitted", async () => {
   await withPopup(async (popup) => {
-    const formIsHidden = `document.querySelector("form").hidden`;
+    const formIsHidden = `document.getElementById("body-font").parentElement.querySelector("form").hidden`;
     assert.equal(await firefox.evaluate(popup, formIsHidden), true);
     await firefox.evaluate(popup, `(() => {
       const select = document.getElementById("body-font");
@@ -131,12 +132,37 @@ test("typed fonts are offered for every role, on every site", async () => {
   await reloadWithFonts();
 });
 
-test("a font that doesn't exist shows a warning", async () => {
-  assert.equal(await applyFonts({ body: "OpenDyslexic", code: "No Such Font 123" }), "warn");
+/** Saves `fonts` for the test site directly, as an older version or another device might have. */
+async function saveDirectly(fonts: Fonts): Promise<void> {
+  await withTab(settingsUrl, (settings) =>
+    firefox.evaluate(settings, `browser.storage.local.set({ "site:127.0.0.1": ${JSON.stringify(fonts)} })`));
+  await reloadWithFonts();
+}
+
+test("typing a font that doesn't exist explains why and changes nothing", async () => {
+  await applyFonts({ body: "OpenDyslexic" });
   await withPopup(async (popup) => {
-    assert.deepEqual(await warnings(popup), [
-      "", "", "“No Such Font 123” isn't installed. Check the spelling, or choose a font from the list.",
-    ]);
+    await chooseFont(popup, "code", "No Such Font 123");
+    assert.deepEqual(await warnings(popup), ["", "", "Not installed. Try another font."]);
+    assert.equal(await firefox.evaluate(popup, `document.querySelectorAll("form")[2].hidden`), false);
+  });
+  await assertPageFonts({ body: "OpenDyslexic" });
+});
+
+test("a saved font that the page can't show has a warning and can't be chosen elsewhere", async () => {
+  await saveDirectly({ body: "OpenDyslexic", code: "No Such Font 123" });
+  await withPopup(async (popup) => {
+    assert.deepEqual(await warnings(popup), ["", "", "Not installed. Showing your default font."]);
+    assert.equal(await firefox.evaluate(popup, `document.getElementById("code-font").value`), "No Such Font 123");
+    for (const role of roles) {
+      const lists = await listedFonts(popup, role);
+      assert.deepEqual(lists["Not available on this site"], ["No Such Font 123"]);
+      assert.equal(lists["Your fonts"], undefined);
+    }
+    assert.equal(
+      await firefox.evaluate(popup, `[...document.querySelectorAll("option:disabled")].every((el) => el.value === "No Such Font 123")`),
+      true,
+    );
     await firefox.send("browsingContext.setViewport", { context: popup, viewport: { width: 400, height: 400 } });
     mkdirSync("out", { recursive: true });
     const { data } = await firefox.send("browsingContext.captureScreenshot", { context: popup });
@@ -145,7 +171,7 @@ test("a font that doesn't exist shows a warning", async () => {
 });
 
 test("a malicious font name can't inject CSS", async () => {
-  assert.equal(await applyFonts({ body: 'x" } body{display:none' }), "warn");
+  await saveDirectly({ body: 'x" } body{display:none' });
   assert.equal(await firefox.evaluate(page, `getComputedStyle(document.body).display`), "block");
   // The whole input ends up as one (nonexistent) family name.
   await assertPageFonts({ body: "x\\ } body{display:none" });

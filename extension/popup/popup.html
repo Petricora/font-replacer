@@ -13,7 +13,8 @@
 </head>
 <body>
   <header>
-    <h1>Font Replacer</h1>
+    <!-- Becomes the name of the site once known. -->
+    <h1 id="title">Font Replacer</h1>
     <button type="button" id="settings-button" aria-label="Settings" title="Settings">
       <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true">
         <circle cx="10" cy="10" r="4.6" stroke-width="2.4"/>
@@ -35,10 +36,8 @@
 
     <!-- The normal view. src/popup.ts fills in one copy of the template per role. -->
     <section id="fonts" hidden>
-      <p class="site">Fonts for <strong id="site"></strong></p>
       <div id="fields"></div>
-      <button type="button" id="reset" class="quiet">Reset all fonts</button>
-      <p id="status" role="status"></p>
+      <button type="button" id="reset" >Reset fonts</button>
     </section>
   </main>
   <template id="field">

@@ -8,8 +8,8 @@ Only typefaces change. Layout, colours and icons stay as the site designed them.
 
 | Field | Changes |
 |---|---|
-| **Body text** | Paragraphs, lists, quotes, captions and tables |
 | **Headings** | Headings of every level |
+| **Body text** | Paragraphs, lists, quotes, captions and tables |
 | **Code** | Code blocks, inline code and keyboard keys |
 
 Two side effects are possible. Headings that a site doesn't style itself can pick up the body font when they sit inside a list, table or quote. Code can get slightly larger on sites that never set its size.
@@ -17,17 +17,17 @@ Two side effects are possible. Headings that a site doesn't style itself can pic
 ## Using it
 
 1. Open a website, then open Font Replacer from the toolbar (on Android: **⋮ → Extensions**).
-2. Choose a font for **Body text**, **Headings** or **Code**. The page changes immediately, and the site is remembered.
+2. Choose a font for **Headings**, **Body text** or **Code**. The page changes immediately, and the site is remembered.
 
 Each list offers:
 
 - **Site's own**: the font the site normally uses. Choose it to undo a change.
 - **Browser default**: the fonts set in your browser's own settings.
 - **Included**: the reading fonts below.
-- **Your fonts**: other fonts you use on any site.
+- **Your fonts**: other fonts you use on any site. Those the current site can't show are greyed out.
 - **Other font…**: type the name of any font installed on your device.
 
-**Reset all fonts** brings back the site's own fonts for all three.
+**Reset fonts** brings back the site's own fonts for all three.
 
 The gear opens the settings, where you can choose a light or dark theme, and see or remove the sites you have chosen fonts for.
 
