@@ -22,7 +22,7 @@ Two side effects are possible. Headings that a site doesn't style itself can pic
 
 **Reset site** clears all three fields and brings back the site's own fonts.
 
-The included fonts work everywhere, including Android, and cover Latin-alphabet languages. None of them is monospaced, so the Code field doesn't list them:
+The included fonts work everywhere, including Android, and cover Latin-alphabet languages:
 
 | Font | Good for |
 |---|---|
@@ -30,6 +30,7 @@ The included fonts work everywhere, including Android, and cover Latin-alphabet 
 | **Atkinson Hyperlegible** | Low vision; very distinct letter shapes |
 | **Lexend** | Easy reading; wide letter spacing |
 | **Literata** | Long-form reading; a serif designed for screens |
+| **Atkinson Hyperlegible Mono** | Code; the monospaced version of Atkinson Hyperlegible |
 
 ### If a font isn't found
 
@@ -73,5 +74,6 @@ If the browser tests can't find Firefox, set the `FIREFOX` environment variable 
 
 - **OpenDyslexic** by Abbie Gonzalez
 - **Atkinson Hyperlegible** by the Braille Institute of America, Inc.
+- **Atkinson Hyperlegible Mono** by The Atkinson Hyperlegible Mono Project Authors
 - **Lexend** by The Lexend Project Authors
 - **Literata** by The Literata Project Authors

@@ -36,18 +36,18 @@ const sections = {
 const siteLabel = byId("site", HTMLElement);
 const statusLine = byId("status", HTMLElement);
 
-/** One role's controls. `bundled` is null for code: no included font is monospaced. */
+/** One role's controls. */
 interface Field {
   role: Role;
   input: HTMLInputElement;
-  bundled: HTMLSelectElement | null;
+  bundled: HTMLSelectElement;
   warning: HTMLElement;
 }
 
 const fields: Field[] = roles.map((role) => ({
   role,
   input: byId(`${role}-font`, HTMLInputElement),
-  bundled: role === "code" ? null : byId(`${role}-bundled`, HTMLSelectElement),
+  bundled: byId(`${role}-bundled`, HTMLSelectElement),
   warning: byId(`${role}-warning`, HTMLElement),
 }));
 
@@ -60,9 +60,11 @@ function showSection(visible: keyof typeof sections): void {
   for (const [name, element] of Object.entries(sections)) element.hidden = name !== visible;
 }
 
-/** Selects the typed font in the field's dropdown when it is a bundled one. */
+/** Selects the typed font in the field's dropdown when it is listed there. */
 function syncBundled({ input, bundled }: Field): void {
-  if (bundled) bundled.value = findBundledFont(normalizeFontName(input.value))?.family ?? "";
+  const family = findBundledFont(normalizeFontName(input.value))?.family;
+  const listed = [...bundled.options].some((option) => option.value === family);
+  bundled.value = family && listed ? family : "";
 }
 
 function showFonts(fonts: Fonts, missing: Role[] = []): void {
@@ -166,13 +168,14 @@ async function grantAccess(): Promise<void> {
 }
 
 for (const field of fields) {
-  const { input, bundled } = field;
+  const { role, input, bundled } = field;
   input.addEventListener("input", () => {
     syncBundled(field);
     markEdited(field);
   });
-  if (!bundled) continue;
-  for (const { family } of bundledFonts) bundled.add(new Option(family, family));
+  for (const { family, monospaced = false } of bundledFonts) {
+    if (monospaced === (role === "code")) bundled.add(new Option(family, family));
+  }
   // The empty option clears the field, which means the site's own font.
   bundled.addEventListener("change", () => {
     input.value = bundled.value;

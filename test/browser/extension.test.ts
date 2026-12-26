@@ -185,6 +185,34 @@ test("each role has its own font, and works without the others", async () => {
   }
 });
 
+test("code gets monospaced included fonts, and other text the rest", async () => {
+  await withPopup(async (popup) => {
+    const listed = await firefox.evaluate(popup, `["body", "headings", "code"].map((role) =>
+      [...document.getElementById(role + "-bundled").options].slice(1).map((option) => option.value))`);
+    const others = ["OpenDyslexic", "Atkinson Hyperlegible", "Lexend", "Literata"];
+    assert.deepEqual(listed, [others, others, ["Atkinson Hyperlegible Mono"]]);
+  });
+  // An included font typed into a field that doesn't list it still works.
+  assert.equal(await applyFonts({ body: "Atkinson Hyperlegible Mono", code: "Lexend" }), "ok");
+  await withPopup(async (popup) => {
+    assert.deepEqual(
+      await firefox.evaluate(popup, `["body", "code"].map((role) =>
+        document.getElementById(role + "-bundled").selectedOptions[0]?.textContent)`),
+      ["Included…", "Included…"],
+    );
+  });
+  assert.equal(await applyFonts({ code: "Atkinson Hyperlegible Mono" }), "ok");
+  await assertPageFonts({ code: "Atkinson Hyperlegible Mono" });
+  const widths = await firefox.evaluate(page, `(() => {
+    const context = document.createElement("canvas").getContext("2d");
+    return ["Font Replacer Atkinson Hyperlegible Mono", "Font Replacer Lexend"].map((family) => {
+      context.font = "72px '" + family + "'";
+      return context.measureText("iiii").width === context.measureText("WWWW").width;
+    });
+  })()`);
+  assert.deepEqual(widths, [true, false]);
+});
+
 test("other sites are unaffected", async () => {
   await navigate(page, otherSite);
   await assertPageFonts({});

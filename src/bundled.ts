@@ -24,6 +24,8 @@ export interface BundledFont {
   subsets: Record<string, string | null>;
   weights: number[];
   styles: ("normal" | "italic")[];
+  /** The popup offers monospaced fonts for code, and the others for the other roles. */
+  monospaced?: boolean;
 }
 
 /** One font file. */
@@ -70,6 +72,14 @@ export const bundledFonts: readonly BundledFont[] = [
     subsets: { latin: LATIN, "latin-ext": LATIN_EXT },
     weights: [400, 700],
     styles: ["normal", "italic"],
+  },
+  {
+    id: "atkinson-hyperlegible-mono",
+    family: "Atkinson Hyperlegible Mono",
+    subsets: { latin: LATIN, "latin-ext": LATIN_EXT },
+    weights: [400, 700],
+    styles: ["normal", "italic"],
+    monospaced: true,
   },
 ];
 

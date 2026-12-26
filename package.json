@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "@fontsource/atkinson-hyperlegible": "5.3.1",
+    "@fontsource/atkinson-hyperlegible-mono": "5.3.1",
     "@fontsource/lexend": "5.3.1",
     "@fontsource/literata": "5.3.1",
     "@fontsource/opendyslexic": "5.3.1",
