@@ -53,8 +53,9 @@ export function isMeasurablyDifferent(families: string): boolean {
 
 /**
  * Whether the document can render `fontName`: as an installed font, as the page's
- * own web font, as our bundled copy, or as one of the browser's default fonts. Measures exactly the family list the
- * stylesheet uses. Bundled fonts must already be registered (see webfonts.ts).
+ * own web font, as our bundled copy, or as one of the browser's default fonts.
+ * Measures exactly the family list the stylesheet uses. Bundled fonts must
+ * already be registered (see webfonts.ts).
  */
 export async function isFontAvailable(fontName: string): Promise<boolean> {
   if (findGenericFont(fontName)) return true;

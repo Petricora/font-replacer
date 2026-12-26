@@ -2,7 +2,7 @@
 /** Settings page (extension/settings/settings.html): the theme and the saved sites. */
 import { findGenericFont } from "./css.ts";
 import { type Fonts, roleLabels, roles } from "./roles.ts";
-import { type Site, getSites, getTheme, removeSites, setTheme } from "./storage.ts";
+import { type Site, getSites, getTheme, onSitesChange, removeSites, setTheme } from "./storage.ts";
 import { type Theme, cachedTheme, showTheme, toTheme } from "./theme.ts";
 
 function byId<T extends HTMLElement>(id: string, type: new () => T): T {
@@ -34,6 +34,7 @@ function describe(fonts: Fonts): string {
 
 function siteItem({ key, host, fonts }: Site): HTMLLIElement {
   const item = document.createElement("li");
+  item.dataset.key = key;
   const text = document.createElement("div");
   const name = document.createElement("strong");
   name.textContent = host;
@@ -57,12 +58,20 @@ function siteItem({ key, host, fonts }: Site): HTMLLIElement {
   return item;
 }
 
-async function renderSites(): Promise<Site[]> {
+/** The sites as last rendered, to leave the list alone when nothing changed. */
+let renderedSites = "";
+
+async function renderSites(): Promise<void> {
   const sites = await getSites();
-  siteList.replaceChildren(...sites.map(siteItem));
+  const state = JSON.stringify(sites);
+  if (state === renderedSites) return;
+  renderedSites = state;
+  const focusedKey = document.activeElement?.closest<HTMLElement>("#sites li")?.dataset.key;
+  const items = sites.map(siteItem);
+  siteList.replaceChildren(...items);
+  items.find((item) => item.dataset.key === focusedKey)?.querySelector("button")?.focus();
   byId("no-sites", HTMLElement).hidden = sites.length > 0;
   removeAll.hidden = sites.length < 2;
-  return sites;
 }
 
 removeAll.addEventListener("click", async () => {
@@ -78,12 +87,13 @@ themeSelect.addEventListener("change", () => {
   renderTheme(theme);
   void setTheme(theme);
 });
-// The popup may change a site while this page is in view.
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) void renderSites();
-});
-window.addEventListener("focus", () => void renderSites());
+// The popup may change a site while this page is open.
+onSitesChange(() => void renderSites());
 
-renderTheme(cachedTheme());
-void getTheme().then(renderTheme);
+const cached = cachedTheme();
+renderTheme(cached);
+void getTheme().then((theme) => {
+  // Unless the user has already chosen another one.
+  if (themeSelect.value === cached) renderTheme(theme);
+});
 void renderSites();

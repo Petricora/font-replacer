@@ -13,6 +13,7 @@ async function inPrivateWindow(use: () => Promise<void>): Promise<void> {
   const chrome = (await firefox.send("browsingContext.getTree", { "moz:scope": "chrome" })).contexts[0].context;
   const before = await tabs();
   const normalPage = page;
+  await waitFor(chrome, `typeof OpenBrowserWindow === "function"`);
   await firefox.evaluate(chrome, `void OpenBrowserWindow({ private: true })`);
   let opened: string | undefined;
   for (let attempt = 0; attempt < 100 && !opened; attempt++) {

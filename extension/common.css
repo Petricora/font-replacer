@@ -29,7 +29,7 @@ body {
 p { margin: 0 0 0.75rem; }
 
 input, select, button {
-  min-height: 2.5rem;     /* comfortable touch target on Android */
+  min-height: 2.5rem;     /* comfortable to touch */
   padding: 0.4rem 0.6rem;
   border: 1px solid var(--border);
   border-radius: 6px;

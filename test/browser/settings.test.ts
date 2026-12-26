@@ -63,6 +63,22 @@ test("sites are listed with their fonts and can be removed", async () => {
   await assertPageFonts({}); // Open pages change back at once.
 });
 
+test("the list follows changes made elsewhere without losing the focus", async () => {
+  await withTab(settingsUrl, async (settings) => {
+    await waitFor(settings, `document.querySelectorAll("#sites li").length === 1`);
+    await firefox.evaluate(settings, `(() => {
+      window.button = document.querySelector("#sites button");
+      button.focus();
+      window.dispatchEvent(new Event("focus"));
+    })()`);
+    await firefox.evaluate(settings, `browser.storage.local.set({ "site:a.example": { body: "serif" } })`);
+    await waitFor(settings, `document.querySelectorAll("#sites li").length === 2`);
+    assert.equal(await firefox.evaluate(settings, `document.activeElement.ariaLabel`), "Remove 127.0.0.1");
+    await firefox.evaluate(settings, `browser.storage.local.remove("site:a.example")`);
+    await waitFor(settings, `document.querySelectorAll("#sites li").length === 1`);
+  });
+});
+
 test("all sites can be removed together, after confirming", async () => {
   await applyFonts({ headings: otherFont });
   await withTab(settingsUrl, async (settings) => {

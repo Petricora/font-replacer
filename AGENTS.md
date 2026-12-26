@@ -20,7 +20,7 @@ Run `npm run typecheck`, `npm test`, `npm run test:browser` and `npm run lint`.
 - Websites can't see installed fonts when fingerprinting protection is on, but the popup can. Always ask the page whether a font works.
 - `monospace, monospace` in the CSS is deliberate: it stops Firefox shrinking code.
 - Firefox may find a font only on the second try, so check again before calling it missing.
-- `extension/js` and `extension/fonts` are generated. Don't edit them.
+- `extension/js`, `extension/fonts` and `extension/LICENSE` are generated. Don't edit them.
 
 ## Style
 

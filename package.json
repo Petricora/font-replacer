@@ -1,6 +1,5 @@
 {
   "name": "font-replacer",
-  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Firefox extension: choose the fonts websites use for body text, headings and code.",

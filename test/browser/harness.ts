@@ -54,7 +54,13 @@ before(async () => {
     extensionData: { type: "path", path: resolve("extension") },
     "moz:allowPrivateBrowsing": true,
   });
-  page = (await firefox.send("browsingContext.getTree", {})).contexts[0].context;
+  // Firefox accepts commands before its window is ready, and its first tab can
+  // be unusable for a while. So wait for any tab, then open our own.
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if ((await firefox.send("browsingContext.getTree", {})).contexts.length > 0) break;
+    await new Promise((done) => setTimeout(done, 100));
+  }
+  page = (await firefox.send("browsingContext.create", { type: "tab" })).context;
   await navigate(page, site);
 });
 
@@ -166,12 +172,12 @@ export async function assertPageFonts(fonts: Fonts): Promise<void> {
     if (own) assert.equal(family, own, name);
     else assert.ok(!Object.values(fonts).includes(family), `${name}: ${family}`);
   }
-  const styles = await firefox.evaluate(page, `document.querySelectorAll("#${styleElementId}").length`);
+  const styles = await firefox.evaluate(page, `document.querySelectorAll("style#${styleElementId}").length`);
   assert.equal(styles, Object.keys(fonts).length > 0 ? 1 : 0);
 }
 
 /** Loads the test site and waits for our <style>, which arrives a moment later. */
 export async function reloadWithFonts(): Promise<void> {
   await navigate(page, site);
-  await waitFor(page, `document.getElementById("${styleElementId}")`);
+  await waitFor(page, `document.querySelector("style#${styleElementId}")`);
 }

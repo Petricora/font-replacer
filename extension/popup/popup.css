@@ -1,10 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-body { min-width: 25rem; }    /* the width of desktop popups */
-
-/* On phones the popup fills the screen, which can be narrow. */
-@media (pointer: coarse) and (hover: none) {
-  body { min-width: 20rem; }
-}
+body { min-width: 25rem; }
 
 header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.5rem 0 1rem; }
 
@@ -21,7 +16,7 @@ h1 { min-width: 0; margin: 0; font-size: 1.0625rem; font-weight: 600; overflow-w
 }
 #settings-button:hover { color: var(--fg); }
 
-/* Containment keeps long text from widening a desktop popup, which sizes to content. */
+/* Containment keeps long text from widening the popup, which sizes to content. */
 header, main { contain: inline-size; }
 main { padding: 0.5rem 1rem 1rem; }
 

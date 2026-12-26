@@ -179,8 +179,9 @@ async function renderWarnings({ fonts, missing }: SiteStatus): Promise<void> {
       // An open form shows messages about the font being typed.
       if (!form.hidden) return;
       const font = fonts[role];
-      warning.textContent =
-        font && missing.includes(role) ? await savedFontWarning(font) : "";
+      const text = font && missing.includes(role) ? await savedFontWarning(font) : "";
+      // Screen readers could read out the same text again.
+      if (warning.textContent !== text) warning.textContent = text;
     }),
   );
 }
@@ -234,15 +235,19 @@ async function recheckFonts(): Promise<void> {
   await recheckDelay();
   if (!current) return;
   const { tab, missingFonts } = current;
-  const stillMissing = await askMissing(tab, missingFonts);
+  const [status, stillMissing] = await Promise.all([askStatus(tab), askMissing(tab, missingFonts)]);
+  if (!status) return;
   const names = identifyDefaults();
   const isSame =
     stillMissing.length === missingFonts.length &&
     JSON.stringify([...names]) === JSON.stringify([...defaultNames]);
-  if (isSame) return;
-  defaultNames = names;
-  current.missingFonts = stillMissing;
-  renderFields();
+  if (!isSame) {
+    defaultNames = names;
+    current.missingFonts = stillMissing;
+    renderFields();
+  }
+  current.missing = status.missing;
+  await renderWarnings(status);
 }
 
 async function load(): Promise<void> {

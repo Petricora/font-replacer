@@ -78,6 +78,13 @@ export async function getSites(): Promise<Site[]> {
   return toSites(await browser.storage.local.get());
 }
 
+/** Calls `listener` whenever the saved sites or their fonts change. */
+export function onSitesChange(listener: () => void): void {
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && Object.keys(changes).some(hostFromKey)) listener();
+  });
+}
+
 export function removeSites(keys: string[]): Promise<void> {
   return browser.storage.local.remove(keys);
 }

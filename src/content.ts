@@ -23,9 +23,17 @@ async function ensureFontReady(font: string): Promise<void> {
   if (bundled) await ensureRegistered(bundled);
 }
 
+/**
+ * Our <style>, if the page has one. It can come from an earlier copy of this
+ * script, from before an update. Other elements that a page gives our id don't count.
+ */
+function findStyle(): HTMLStyleElement | null {
+  return document.querySelector<HTMLStyleElement>(`style#${styleElementId}`);
+}
+
 /** Adds or updates our <style> for `fonts`; removes it when none is set. */
 function applyFonts(fonts: Fonts): void {
-  const existing = document.getElementById(styleElementId);
+  const existing = findStyle();
   const css = fontCss(fonts);
   if (!css) {
     existing?.remove();
@@ -54,12 +62,11 @@ async function findMissing(fonts: string[]): Promise<string[]> {
 async function getStatus(key: string): Promise<SiteStatus> {
   const fonts = await getFonts(key);
   const missing = await findMissing(Object.values(fonts));
-  const style = document.getElementById(styleElementId);
   return {
     hostname: location.hostname,
     fonts,
     missing: roles.filter((role) => missing.includes(fonts[role] ?? "")),
-    siteFonts: findSiteFonts(style instanceof HTMLStyleElement ? style : null),
+    siteFonts: findSiteFonts(findStyle()),
   };
 }
 
@@ -74,5 +81,10 @@ if (key && document.documentElement?.localName === "html") {
     return undefined;
   });
   onFontsChange(key, applyFonts);
-  void getFonts(key).then(applyFonts);
+  const refresh = () => void getFonts(key).then(applyFonts);
+  // The Back button can show a page that Firefox kept, which missed any changes.
+  window.addEventListener("pageshow", ({ persisted }) => {
+    if (persisted) refresh();
+  });
+  refresh();
 }

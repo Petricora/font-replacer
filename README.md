@@ -4,7 +4,7 @@ A Firefox extension that shows any website's body text, headings and code in the
 
 > Based on [Reading Font Switcher](https://github.com/bemica/reading-font-switcher) by Mica Beneke (GPL-3.0-or-later). This is a modified version: it was ported from ClojureScript to TypeScript in December 2026, and gained separate heading and code fonts.
 
-Only typefaces change. Layout, colours and icons stay as the site designed them.
+Only typefaces change. Layout, colors and icons stay as the site designed them.
 
 | Field | Changes |
 |---|---|
@@ -16,9 +16,11 @@ Two side effects are possible. Headings that a site doesn't style itself can pic
 
 Some sites show code in ordinary text elements, which can't be recognized in general. There, code keeps the site's own font, or gets the body font.
 
+Content embedded from other pages, such as some comment boxes and videos, keeps its own fonts.
+
 ## Using it
 
-1. Open a website, then open Font Replacer from the toolbar (on Android: **⋮ → Extensions**).
+1. Open a website, then open Font Replacer from the toolbar.
 2. Choose a font for **Headings**, **Body text** or **Code**. The page changes immediately, and the site is remembered.
 
 Each list offers:
@@ -35,7 +37,7 @@ The gear opens the settings, where you can choose a light or dark theme, and see
 
 Firefox keeps extensions out of private windows unless you allow them: open `about:addons`, choose **Font Replacer**, and set **Run in Private Windows** to **Allow**.
 
-The included fonts work everywhere, including Android, and cover Latin-alphabet languages:
+The included fonts work on every website, and cover Latin-alphabet languages:
 
 | Font | Good for |
 |---|---|
@@ -56,9 +58,11 @@ Reload the page. Tabs opened before the extension was installed don't have it ye
 
 Nothing is collected or sent anywhere. Your choices, including the names of the sites you made them for, are stored on your device. If you allow the extension in private windows, choices made there are only kept in memory, and are forgotten once you close all private windows.
 
+A website can notice that its fonts were changed, and which ones you chose for it. It can't see your choices for other sites.
+
 ## Development
 
-You need Node.js 24.12 or later and Firefox 140 or later.
+You need Node.js 24.12 or later and Firefox 142 or later.
 
 ```sh
 npm install

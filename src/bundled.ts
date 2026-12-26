@@ -2,8 +2,8 @@
 /**
  * Catalog of the fonts shipped inside the extension. Pure data and lookups.
  *
- * Why bundle at all: Android doesn't let users install fonts for other apps, so
- * on a phone only the OS's own fonts exist. Bundled fonts work everywhere.
+ * Why bundle at all: these fonts work without installing anything, and even when
+ * tracking protection hides installed fonts from websites.
  *
  * The files live in extension/fonts/<id>/. scripts/copy-fonts.ts copies them
  * from the pinned @fontsource/<id> devDependencies, along with each font's (SIL
@@ -37,7 +37,7 @@ export interface FontFile {
 }
 
 // Unicode ranges of Fontsource's subsets (from the packages' unicode.json).
-// They let the browser skip files a page doesn't need.
+// They tell the browser which file to use for which character.
 const LATIN =
   "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD";
 const LATIN_EXT =

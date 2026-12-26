@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * The colour theme of the popup and the settings page. common.css holds the
- * colours; this only sets the data-theme attribute that picks between them.
+ * The color theme of the popup and the settings page. common.css holds the
+ * colors; this only sets the data-theme attribute that picks between them.
  *
  * storage.local (see storage.ts) is the source of truth, but reading it is
  * asynchronous, so they would first flash in the wrong theme. Hence the

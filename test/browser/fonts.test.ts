@@ -207,6 +207,28 @@ test("a saved font that the page can't show has a warning and can't be chosen el
   });
 });
 
+test("a font that Firefox finds late loses its warning", async () => {
+  await saveDirectly({ body: "Late Font" });
+  await withPopup(async (popup) => {
+    assert.equal((await warnings(popup))[1], "Not installed. Showing your default font.");
+    await firefox.evaluate(page, `void document.fonts.add(new FontFace("Late Font", 'local("${otherFont}")'))`);
+    await waitFor(popup, `document.getElementById("body-warning").textContent === ""`);
+    assert.deepEqual((await listedFonts(popup, "body"))["Your fonts"], ["Late Font"]);
+  });
+});
+
+test("going back shows the current fonts, not the ones from before", async () => {
+  await applyFonts({ body: "OpenDyslexic" });
+  await firefox.evaluate(page, `void (window.isKept = true)`);
+  await navigate(page, `${site}next`);
+  await applyFonts({ headings: "OpenDyslexic" });
+  await firefox.send("browsingContext.traverseHistory", { context: page, delta: -1 });
+  await waitFor(page, `location.pathname === "/" && document.querySelector("style#font-replacer-style")?.textContent.includes("h1")`);
+  assert.equal(await firefox.evaluate(page, `window.isKept`), true, "Firefox reloaded the page, so this tested nothing");
+  await waitFor(page, `getComputedStyle(document.querySelector("h1")).fontFamily.includes("OpenDyslexic")`);
+  await assertPageFonts({ headings: "OpenDyslexic" });
+});
+
 test("a malicious font name can't inject CSS", async () => {
   await saveDirectly({ body: 'x" } body{display:none' });
   assert.equal(await firefox.evaluate(page, `getComputedStyle(document.body).display`), "block");

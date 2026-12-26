@@ -4,7 +4,7 @@
  * content script injects. No browser APIs live here, so it is all unit-tested.
  *
  * Invariant: the injected CSS only ever sets `font-family`. Size, weight,
- * spacing and colour stay exactly as the site styled them. One browser quirk:
+ * spacing and color stay exactly as the site styled them. One browser quirk:
  * code whose size the site never sets grows from 13px to 16px, because Firefox
  * uses the smaller default only while the font is plain `monospace`.
  */
