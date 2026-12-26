@@ -5,7 +5,7 @@
  * On open:
  *   1. No host permission? Show #no-access with a Grant button.
  *   2. Ask the active tab's content script for its status. No answer? Show
- *      #unavailable (restricted page, or opened before the extension was).
+ *      #unavailable (for example on pages that Firefox protects).
  *   3. Otherwise show #fonts for that site, with one dropdown per role.
  *
  * Choosing a font takes effect immediately, by writing storage. Content scripts

@@ -48,11 +48,11 @@ The included fonts work on every website, and cover Latin-alphabet languages:
 ### If a font isn't found
 
 - Use the *family* name. Windows: **Settings → Personalization → Fonts**. macOS: **Font Book**. Linux: `fc-list : family`.
-- Private windows and Strict tracking protection hide some installed fonts from websites. Included fonts and fonts that came with your system still work there. So does any font that you make a default in your browser's settings: choose it under **Browser default**.
+- Private windows and Strict tracking protection can hide fonts that you installed yourself from websites. Included fonts and fonts that came with your system still work there. So does any font that you make a default in your browser's settings: choose it under **Browser default**.
 
 ### If the popup says it isn't running on the page
 
-Reload the page. Tabs opened before the extension was installed don't have it yet. Firefox's own pages and its add-on store can't be changed.
+Reload the page. If that doesn't help, it's probably a page that extensions can't change, such as Firefox's own pages and its add-on store.
 
 ## Privacy
 
@@ -69,16 +69,16 @@ npm install
 npm run build
 ```
 
-To try it, open `about:debugging#/runtime/this-firefox` in Firefox, choose **Load Temporary Add-on** and pick `extension/manifest.json`.
+To try it, open `about:debugging#/runtime/this-firefox` in Firefox, choose **Load Temporary Add-on** and pick `extension/manifest.json`. Firefox removes it again when you close the browser.
 
 | Command | What it does |
 |---|---|
 | `npm run dev` | Rebuilds whenever a source file changes |
-| `npm start` | Opens a separate Firefox with the extension loaded, and reloads it after each rebuild |
+| `npm start` | Opens a separate Firefox with the last build, and reloads it after each rebuild |
 | `npm run typecheck` | Checks types |
 | `npm test` | Runs the unit tests |
 | `npm run test:browser` | Builds, then tests the extension in headless Firefox |
-| `npm run lint` | Runs Mozilla's extension linter |
+| `npm run lint` | Runs Mozilla's extension linter on the last build |
 | `npm run package` | Builds a zip in `web-ext-artifacts/` |
 
 On Linux, the browser tests need the DejaVu and Liberation fonts. The tests also run on GitHub, on Windows and Linux: open the **Actions** tab, choose **Test**, then **Run workflow**.
