@@ -44,10 +44,20 @@
     <div class="field">
       <label></label>
       <select></select>
+      <!-- Takes the place of the dropdown while a name is being typed. -->
       <form class="other" hidden>
         <input type="text" required autocomplete="off" autocapitalize="off" spellcheck="false"
-               placeholder="Name of an installed font" enterkeyhint="done">
-        <button type="submit" class="primary">Apply</button>
+               placeholder="Font name" enterkeyhint="done">
+        <button type="submit" aria-label="Apply" title="Apply">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path d="m3 8.5 3.5 3.5L13 4.5"/>
+          </svg>
+        </button>
+        <button type="button" class="cancel" aria-label="Back to the list" title="Back to the list">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path d="m4 4 8 8M12 4l-8 8"/>
+          </svg>
+        </button>
       </form>
       <p class="warning" role="status"></p>
     </div>

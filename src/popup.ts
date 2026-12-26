@@ -55,7 +55,7 @@ const genericLabels: Record<GenericFont, string> = {
 interface Field {
   role: Role;
   select: HTMLSelectElement;
-  /** The "Other font…" option, which shows `form` instead of choosing a font. */
+  /** The "Other font…" option, which puts `form` in place of the dropdown. */
   otherOption: HTMLOptionElement;
   form: HTMLFormElement;
   input: HTMLInputElement;
@@ -183,6 +183,13 @@ function renderUnavailable(tab: browser.tabs.Tab): void {
   showSection("unavailable");
 }
 
+/** Shows the text field in place of the dropdown, or the other way round. */
+function showForm({ select, form, input }: Field, isShown: boolean): void {
+  form.hidden = !isShown;
+  select.hidden = isShown;
+  input.value = "";
+}
+
 // Actions
 
 /** Sends `message` to the tab's content script; null when none is listening. */
@@ -267,15 +274,15 @@ async function saveFonts(fonts: Fonts): Promise<void> {
     renderUnavailable(tab);
     return;
   }
+  current.missing = status.missing;
   await renderWarnings(status);
 }
 
-async function chooseFont({ role, form, input }: Field, font: string | null): Promise<void> {
+async function chooseFont(field: Field, font: string | null): Promise<void> {
   if (!current) return;
-  form.hidden = true;
-  input.value = "";
-  const { [role]: _previous, ...others } = current.fonts;
-  await saveFonts(font ? { ...others, [role]: font } : others);
+  showForm(field, false);
+  const { [field.role]: _previous, ...others } = current.fonts;
+  await saveFonts(font ? { ...others, [field.role]: font } : others);
 }
 
 /** Whether the page can't show `font`, even after a moment. */
@@ -335,17 +342,24 @@ function createField(role: Role): Field {
   input.setAttribute("aria-label", `Font name for ${roleLabels[role].toLowerCase()}`);
 
   select.addEventListener("change", () => {
-    form.hidden = !otherOption.selected;
-    if (form.hidden) {
+    if (!otherOption.selected) {
       void whileBusy(() => chooseFont(field, select.value || null));
       return;
     }
+    showForm(field, true);
     warning.textContent = "";
     input.focus();
   });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     void whileBusy(() => submitTyped(field));
+  });
+  find<HTMLButtonElement>(".cancel").addEventListener("click", () => {
+    if (!current) return;
+    showForm(field, false);
+    renderFields();
+    select.focus();
+    void renderWarnings(current);
   });
   fieldList.append(element);
   return field;
@@ -354,7 +368,7 @@ function createField(role: Role): Field {
 const fields = roles.map(createField);
 
 resetButton.addEventListener("click", () => {
-  for (const { form } of fields) form.hidden = true;
+  for (const field of fields) showForm(field, false);
   fields[0]?.select.focus(); // The button is about to disappear.
   void whileBusy(() => saveFonts({}));
 });

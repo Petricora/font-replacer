@@ -122,6 +122,32 @@ test("the text field for other fonts changes nothing until it is submitted", asy
   await assertPageFonts({ body: "OpenDyslexic", code: "monospace" });
 });
 
+test("the text field takes the dropdown's place, and can be cancelled", async () => {
+  await withPopup(async (popup) => {
+    const size = (selector: string) => firefox.evaluate(popup, `(() => {
+      const { x, y, width, height } = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+      return [x, y, width, height, document.body.offsetHeight];
+    })()`);
+    await firefox.send("browsingContext.setViewport", { context: popup, viewport: { width: 400, height: 260 } });
+    const before = await size("#body-font");
+    await firefox.evaluate(popup, `(() => {
+      const select = document.getElementById("body-font");
+      select.lastElementChild.selected = true;
+      select.dispatchEvent(new Event("change"));
+    })()`);
+    assert.deepEqual(await size("#body-font + form"), before);
+    assert.equal(await firefox.evaluate(popup, `document.getElementById("body-font").hidden`), true);
+    mkdirSync("out", { recursive: true });
+    const { data } = await firefox.send("browsingContext.captureScreenshot", { context: popup });
+    writeFileSync("out/popup-typing.png", Buffer.from(data, "base64"));
+    await firefox.evaluate(popup, `document.querySelector("#body-font + form .cancel").click()`);
+    assert.deepEqual(await size("#body-font"), before);
+    assert.equal(await firefox.evaluate(popup, `document.getElementById("body-font").value`), "OpenDyslexic");
+    assert.equal(await firefox.evaluate(popup, `document.activeElement.id`), "body-font");
+  });
+  await assertPageFonts({ body: "OpenDyslexic", code: "monospace" });
+});
+
 test("typed fonts are offered for every role, on every site", async () => {
   await applyFonts({ body: "Georgia", code: "OpenDyslexic" });
   await navigate(page, otherSite);
