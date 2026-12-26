@@ -11,6 +11,16 @@
 import { findBundledFont, internalFamily } from "./bundled.ts";
 import { type Fonts, type Role, roles } from "./roles.ts";
 
+/** Code that sites show in ordinary elements, which only their classes give away. */
+const codeClasses = [
+  ".text-mono", ".font-mono", // GitHub's and Tailwind's class for monospaced text
+  ".blob-code", ".blob-num", // GitHub: table cells of a diff
+  ".react-code-text", ".react-line-number", // GitHub: lines of a file
+  // GitHub: the invisible text field over a file, for the cursor and selection.
+  // It must have the same font as the lines below it.
+  '[class*="BlobTextarea"]',
+];
+
 /**
  * Elements whose text gets each role's font, together with their descendants.
  * Where roles nest, the more specific one wins: code, then headings, then body.
@@ -18,7 +28,7 @@ import { type Fonts, type Role, roles } from "./roles.ts";
 export const roleElements: Record<Role, string[]> = {
   body: ["p", "li", "blockquote", "figcaption", "dt", "dd", "td", "th"],
   headings: ["h1", "h2", "h3", "h4", "h5", "h6", '[role="heading"]'],
-  code: ["code", "pre", "kbd", "samp", "tt"],
+  code: ["code", "pre", "kbd", "samp", "tt", ...codeClasses],
 };
 
 /**

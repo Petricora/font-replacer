@@ -37,6 +37,13 @@
   <pre data-role="code"><span data-role="code">x = 1</span></pre>
   <pre><ol><li data-role="code">numbered line</li></ol></pre>
   <div data-role="kept">Text outside any role</div>
+  <!-- Code without code elements, like GitHub's diffs and files -->
+  <table><tr>
+    <td data-role="body">Cell</td>
+    <td class="blob-code" data-role="code"><span class="blob-code-inner" data-role="code">diff line</span></td>
+  </tr></table>
+  <div class="react-code-text" data-role="code"><span data-role="code">file line</span></div>
+  <textarea class="reactBlobTextarea__x1" data-role="code">file line</textarea>
   <blockquote data-role="body">Quote</blockquote>
   <table><tr><td data-role="body">Cell</td></tr></table>
 </div>
