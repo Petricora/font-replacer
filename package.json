@@ -15,15 +15,13 @@
     "start": "web-ext run --start-url https://example.com",
     "typecheck": "tsc",
     "test": "npm run fonts && node --test \"test/*.test.ts\"",
-    "test:browser": "npm run build && node --test test/browser/extension.test.ts",
+    "test:browser": "npm run build && node --test \"test/browser/*.test.ts\"",
     "lint": "web-ext lint --warnings-as-errors",
     "package": "npm run build && web-ext build --overwrite-dest"
   },
   "devDependencies": {
     "@fontsource/atkinson-hyperlegible": "5.3.1",
     "@fontsource/atkinson-hyperlegible-mono": "5.3.1",
-    "@fontsource/lexend": "5.3.1",
-    "@fontsource/literata": "5.3.1",
     "@fontsource/opendyslexic": "5.3.1",
     "@types/firefox-webext-browser": "143.0.1",
     "@types/node": "26.6.12",

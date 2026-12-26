@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Shared by the browser tests. Each test file gets its own Firefox with the
+// built extension, so `npm run test:browser` runs the files at the same time.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { type Server, createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { resolve } from "node:path";
+import { after, before } from "node:test";
+import { styleElementId } from "../../src/css.ts";
+import { type Fonts, type Role, roles } from "../../src/roles.ts";
+import { type Firefox, startFirefox } from "./firefox.ts";
+
+const extensionId = JSON.parse(readFileSync("extension/manifest.json", "utf8"))
+  .browser_specific_settings.gecko.id;
+// Firefox normally picks a random UUID; fixing it lets the tests open the popup.
+const uuid = "7d0f1a52-5c1e-4a39-9d7e-0f6f3c1b2a90";
+const popupUrl = `moz-extension://${uuid}/popup/popup.html`;
+export const settingsUrl = `moz-extension://${uuid}/settings/settings.html`;
+
+let server: Server;
+export let firefox: Firefox;
+export let site: string;
+export let otherSite: string;
+/** The tab that the helpers below look at. */
+export let page: string;
+
+export function setPage(context: string): void {
+  page = context;
+}
+
+before(async () => {
+  const fixture = readFileSync("test/browser/fixture.html");
+  server = createServer((_request, response) => {
+    // Forbid web fonts, to prove that bundled fonts work regardless.
+    response.setHeader("Content-Security-Policy", "font-src 'none'");
+    response.setHeader("Content-Type", "text/html");
+    response.end(fixture);
+  });
+  await new Promise<void>((done) => server.listen(0, done));
+  const { port } = server.address() as AddressInfo;
+  site = `http://127.0.0.1:${port}/`;
+  otherSite = `http://localhost:${port}/`;
+
+  firefox = await startFirefox({
+    "extensions.webextensions.uuids": JSON.stringify({ [extensionId]: uuid }),
+  });
+  await firefox.send("webExtension.install", {
+    extensionData: { type: "path", path: resolve("extension") },
+    "moz:allowPrivateBrowsing": true,
+  });
+  page = (await firefox.send("browsingContext.getTree", {})).contexts[0].context;
+  await navigate(page, site);
+});
+
+after(async () => {
+  await firefox?.close();
+  server?.close();
+});
+
+export async function navigate(context: string, url: string): Promise<void> {
+  await firefox.send("browsingContext.navigate", { context, url, wait: "complete" });
+}
+
+export async function waitFor(context: string, expression: string): Promise<void> {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if (await firefox.evaluate(context, expression)) return;
+    await new Promise((done) => setTimeout(done, 50));
+  }
+  assert.fail(`Timed out waiting for: ${expression}`);
+}
+
+/** Opens `url` in a background tab of the same window, runs `use`, then closes it. */
+export async function withTab(url: string, use: (tab: string) => Promise<void>): Promise<void> {
+  const { context } = await firefox.send("browsingContext.create", {
+    type: "tab",
+    background: true,
+    referenceContext: page,
+  });
+  try {
+    await navigate(context, url);
+    await use(context);
+  } finally {
+    await firefox.send("browsingContext.close", { context });
+  }
+}
+
+/** Opens the popup for `page`, which stays the active tab. */
+export function withPopup(use: (popup: string) => Promise<void>): Promise<void> {
+  return withTab(popupUrl, async (popup) => {
+    await waitFor(popup, `[...document.querySelectorAll("main > *")].some((el) => !el.hidden)`);
+    await use(popup);
+  });
+}
+
+/** Runs `script`, which chooses a font, and waits until the popup reports the result. */
+export async function runAndWait(popup: string, script: string): Promise<void> {
+  await firefox.evaluate(popup, `(() => {
+    for (const line of document.querySelectorAll("[role=status]")) line.textContent = "";
+    ${script}
+  })()`);
+  await waitFor(popup, `[...document.querySelectorAll("[role=status]")].some((line) => line.textContent)`);
+}
+
+/** Chooses `font` for `role` in the popup, typing its name if it isn't listed. */
+export function chooseFont(popup: string, role: Role, font: string | undefined): Promise<void> {
+  return runAndWait(popup, `
+    const select = document.getElementById("${role}-font");
+    const font = ${JSON.stringify(font ?? "")};
+    const listed = [...select.options].slice(0, -1).find((option) => option.value === font);
+    (listed ?? [...select.options].at(-1)).selected = true;
+    select.dispatchEvent(new Event("change"));
+    if (listed) return;
+    const form = select.parentElement.querySelector("form");
+    form.querySelector("input").value = font;
+    form.requestSubmit();
+  `);
+}
+
+/** Sets all three roles through the popup and returns whether every font was found. */
+export async function applyFonts(fonts: Fonts): Promise<"ok" | "warn"> {
+  let warned = false;
+  await withPopup(async (popup) => {
+    for (const role of roles) await chooseFont(popup, role, fonts[role]);
+    warned = (await warnings(popup)).some(Boolean);
+  });
+  return warned ? "warn" : "ok";
+}
+
+/** The warnings under the three fields. */
+export function warnings(popup: string): Promise<string[]> {
+  return firefox.evaluate(popup, `[...document.querySelectorAll(".warning")].map((el) => el.textContent)`);
+}
+
+/** Checks that every data-role element of the fixture shows its role's font, or the site's own. */
+export async function assertPageFonts(fonts: Fonts): Promise<void> {
+  const elements: { name: string; role: string; family: string }[] = await firefox.evaluate(
+    page,
+    `[...document.querySelectorAll("[data-role]")].map((el) => ({
+      name: el.outerHTML.slice(0, 60),
+      role: el.dataset.role,
+      family: getComputedStyle(el).fontFamily.replaceAll('"', "").split(",")[0],
+    }))`,
+  );
+  assert.ok(elements.length > 0);
+  for (const { name, role, family } of elements) {
+    const own = fonts[role as keyof Fonts];
+    if (own) assert.equal(family, own, name);
+    else assert.ok(!Object.values(fonts).includes(family), `${name}: ${family}`);
+  }
+  const styles = await firefox.evaluate(page, `document.querySelectorAll("#${styleElementId}").length`);
+  assert.equal(styles, Object.keys(fonts).length > 0 ? 1 : 0);
+}
+
+/** Loads the test site and waits for our <style>, which arrives a moment later. */
+export async function reloadWithFonts(): Promise<void> {
+  await navigate(page, site);
+  await waitFor(page, `document.getElementById("${styleElementId}")`);
+}

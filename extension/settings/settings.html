@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Settings page, opened from the popup's gear or from about:addons.
+     Behaviour lives in src/settings.ts. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Font Replacer settings</title>
+  <link rel="icon" href="../icons/icon.svg">
+  <link rel="stylesheet" href="../common.css">
+  <link rel="stylesheet" href="settings.css">
+  <script src="../js/early-theme.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Font Replacer settings</h1>
+
+    <div class="setting">
+      <label for="theme">Theme</label>
+      <select id="theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
+
+    <h2 id="sites-heading" tabindex="-1">Your sites</h2>
+    <p id="no-sites" hidden>No sites yet. Open a website, then choose its fonts with the Font Replacer button in the toolbar.</p>
+    <ul id="sites" aria-labelledby="sites-heading"></ul>
+    <button type="button" id="remove-all" hidden>Remove all sites</button>
+    <p id="status" role="status"></p>
+  </main>
+  <script src="../js/settings.js"></script>
+</body>
+</html>

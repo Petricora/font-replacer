@@ -60,20 +60,6 @@ export const bundledFonts: readonly BundledFont[] = [
     styles: ["normal", "italic"],
   },
   {
-    id: "lexend",
-    family: "Lexend",
-    subsets: { latin: LATIN, "latin-ext": LATIN_EXT },
-    weights: [400, 700],
-    styles: ["normal"],
-  },
-  {
-    id: "literata",
-    family: "Literata",
-    subsets: { latin: LATIN, "latin-ext": LATIN_EXT },
-    weights: [400, 700],
-    styles: ["normal", "italic"],
-  },
-  {
     id: "atkinson-hyperlegible-mono",
     family: "Atkinson Hyperlegible Mono",
     subsets: { latin: LATIN, "latin-ext": LATIN_EXT },

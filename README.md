@@ -17,18 +17,21 @@ Two side effects are possible. Headings that a site doesn't style itself can pic
 ## Using it
 
 1. Open a website, then open Font Replacer from the toolbar (on Android: **⋮ → Extensions**).
-2. For **Body text**, **Headings** or **Code**, open the list and choose a font. The page changes immediately.
+2. Choose a font for **Body text**, **Headings** or **Code**. The page changes immediately, and the site is remembered.
 
-The list offers:
+Each list offers:
 
 - **Site's own**: the font the site normally uses. Choose it to undo a change.
 - **Browser default**: the fonts set in your browser's own settings.
 - **Included**: the reading fonts below.
-- **On this device**: common fonts that you have installed. Firefox can't list all your fonts, so type the name of any other one and press **Enter**.
+- **Your fonts**: other fonts you use on any site.
+- **Other font…**: type the name of any font installed on your device.
 
 **Reset all fonts** brings back the site's own fonts for all three.
 
-**Popup theme** switches the popup between light and dark, or follows your system. It doesn't change websites.
+The gear opens the settings, where you can choose a light or dark theme, and see or remove the sites you have chosen fonts for.
+
+Firefox keeps extensions out of private windows unless you allow them: open `about:addons`, choose **Font Replacer**, and set **Run in Private Windows** to **Allow**.
 
 The included fonts work everywhere, including Android, and cover Latin-alphabet languages:
 
@@ -36,8 +39,6 @@ The included fonts work everywhere, including Android, and cover Latin-alphabet 
 |---|---|
 | **OpenDyslexic** | Some readers with dyslexia; letters are weighted at the bottom |
 | **Atkinson Hyperlegible** | Low vision; very distinct letter shapes |
-| **Lexend** | Easy reading; wide letter spacing |
-| **Literata** | Long-form reading; a serif designed for screens |
 | **Atkinson Hyperlegible Mono** | Code; the monospaced version of Atkinson Hyperlegible |
 
 ### If a font isn't found
@@ -51,7 +52,7 @@ Reload the page. Tabs opened before the extension was installed don't have it ye
 
 ## Privacy
 
-Nothing is collected or sent anywhere. Your choices, including the names of the sites you made them for, are stored on your device. If you allow the extension in private windows, choices made there are stored too.
+Nothing is collected or sent anywhere. Your choices, including the names of the sites you made them for, are stored on your device. If you allow the extension in private windows, choices made there are only kept in memory, and are forgotten once you close all private windows.
 
 ## Development
 
@@ -83,5 +84,3 @@ If the browser tests can't find Firefox, set the `FIREFOX` environment variable 
 - **OpenDyslexic** by Abbie Gonzalez
 - **Atkinson Hyperlegible** by the Braille Institute of America, Inc.
 - **Atkinson Hyperlegible Mono** by The Atkinson Hyperlegible Mono Project Authors
-- **Lexend** by The Lexend Project Authors
-- **Literata** by The Literata Project Authors

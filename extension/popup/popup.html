@@ -7,13 +7,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Font Replacer</title>
+  <link rel="stylesheet" href="../common.css">
   <link rel="stylesheet" href="popup.css">
   <script src="../js/early-theme.js"></script>
 </head>
 <body>
-  <main>
+  <header>
     <h1>Font Replacer</h1>
-
+    <button type="button" id="settings-button" aria-label="Settings" title="Settings">
+      <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true">
+        <circle cx="10" cy="10" r="4.6" stroke-width="2.4"/>
+        <circle cx="10" cy="10" r="7.2" stroke-width="2.6" stroke-dasharray="2.827"/>
+      </svg>
+    </button>
+  </header>
+  <main>
     <!-- Shown when the extension lacks permission to run on websites. -->
     <section id="no-access" hidden>
       <p>Font Replacer needs access to websites to change their fonts.</p>
@@ -25,22 +33,26 @@
       <p id="unavailable-message"></p>
     </section>
 
-    <!-- The normal view. src/popup.ts adds one picker (src/picker.ts) per role. -->
+    <!-- The normal view. src/popup.ts fills in one copy of the template per role. -->
     <section id="fonts" hidden>
       <p class="site">Fonts for <strong id="site"></strong></p>
-      <div id="pickers"></div>
+      <div id="fields"></div>
       <button type="button" id="reset" class="quiet">Reset all fonts</button>
       <p id="status" role="status"></p>
     </section>
   </main>
-  <footer>
-    <label for="theme">Popup theme</label>
-    <select id="theme">
-      <option value="system">System</option>
-      <option value="light">Light</option>
-      <option value="dark">Dark</option>
-    </select>
-  </footer>
+  <template id="field">
+    <div class="field">
+      <label></label>
+      <select></select>
+      <form class="other" hidden>
+        <input type="text" required autocomplete="off" autocapitalize="off" spellcheck="false"
+               placeholder="Name of an installed font" enterkeyhint="done">
+        <button type="submit" class="primary">Apply</button>
+      </form>
+      <p class="warning" role="status"></p>
+    </div>
+  </template>
   <script src="../js/popup.js"></script>
 </body>
 </html>

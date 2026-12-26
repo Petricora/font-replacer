@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+main { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem; }
+
+h1 { margin: 0 0 1rem; font-size: 1.4rem; }
+h2 { margin: 2rem 0 0.5rem; font-size: 1.1rem; }
+h2:focus { outline: none; }    /* only focused by script, after the last site is removed */
+
+.setting, #sites li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.setting select { min-width: 8rem; }
+
+#no-sites { color: var(--muted); }
+
+#sites { margin: 0 0 1rem; padding: 0; list-style: none; }
+#sites li { padding: 0.5rem 0; border-top: 1px solid var(--highlight); }
+#sites div { min-width: 0; overflow-wrap: anywhere; }
+#sites strong { display: block; }
+#sites span { color: var(--muted); }
+#sites button { flex: none; }
+
+#remove-all { margin-bottom: 0.75rem; border-color: var(--warn); color: var(--warn); }

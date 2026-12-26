@@ -47,18 +47,18 @@ test("every font ships its license", () => {
 
 test("findBundledFont ignores case, like CSS", () => {
   assert.equal(findBundledFont("OpenDyslexic")?.family, "OpenDyslexic");
-  assert.equal(findBundledFont("literata")?.family, "Literata");
+  assert.equal(findBundledFont("opendyslexic")?.family, "OpenDyslexic");
   assert.equal(findBundledFont("Georgia"), undefined);
   assert.equal(findBundledFont(null), undefined);
 });
 
 test("fontFiles expands subsets, weights and styles", () => {
-  const lexend = fontFiles(findBundledFont("Lexend")!);
-  assert.equal(lexend.length, 4, "2 subsets × 2 weights × 1 style");
-  assert.ok(lexend.every((file) => file.unicodeRange));
+  const atkinson = fontFiles(findBundledFont("Atkinson Hyperlegible")!);
+  assert.equal(atkinson.length, 8, "2 subsets × 2 weights × 2 styles");
+  assert.ok(atkinson.every((file) => file.unicodeRange));
   assert.ok(fontFiles(findBundledFont("OpenDyslexic")!).every((file) => file.unicodeRange === null));
 });
 
 test("internalFamily differs from the real family name", () => {
-  assert.equal(internalFamily(findBundledFont("Literata")!), "Font Replacer Literata");
+  assert.equal(internalFamily(findBundledFont("OpenDyslexic")!), "Font Replacer OpenDyslexic");
 });

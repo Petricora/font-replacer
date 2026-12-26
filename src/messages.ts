@@ -1,23 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * The message protocol between the popup and a tab's content script, sent with
- * browser.tabs.sendMessage / browser.runtime.onMessage.
+ * The messages between the extension's parts: the popup, the content script in
+ * each tab, and the background script.
  */
 import type { Fonts, Role } from "./roles.ts";
+
+// Popup to content script
 
 /** Asks for a SiteStatus. */
 export interface GetStatusRequest {
   type: "get-status";
 }
 
-/** Asks for a PageFonts. */
-export interface GetPageFontsRequest {
-  type: "get-page-fonts";
-  /** Font names to look for on the page. */
-  candidates: string[];
+/** Says that the fonts for the site `key` changed in private windows. */
+export interface FontsChangedMessage {
+  type: "fonts-changed";
+  key: string;
 }
 
-export type Request = GetStatusRequest | GetPageFontsRequest;
+export type TabMessage = GetStatusRequest | FontsChangedMessage;
 
 export interface SiteStatus {
   /** location.hostname of the tab. */
@@ -26,11 +27,14 @@ export interface SiteStatus {
   fonts: Fonts;
   /** Roles whose stored font isn't available on this page. */
   missing: Role[];
-}
-
-export interface PageFonts {
   /** The site's own main font for each role (see site-fonts.ts). */
   siteFonts: Fonts;
-  /** The candidates this page can't use. */
-  blocked: string[];
+}
+
+// Content script to background script
+
+/** Asks for the Fonts chosen for `key` in private windows, or null. */
+export interface GetPrivateFontsRequest {
+  type: "get-private-fonts";
+  key: string;
 }

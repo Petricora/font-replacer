@@ -8,3 +8,9 @@ export type Role = (typeof roles)[number];
 
 /** The font chosen for each role. A missing role keeps the site's own font. */
 export type Fonts = Partial<Record<Role, string>>;
+
+export const roleLabels: Record<Role, string> = {
+  body: "Body text",
+  headings: "Headings",
+  code: "Code",
+};

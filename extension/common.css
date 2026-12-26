@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Shared by the popup and the settings page. */
+:root {
+  color-scheme: light dark;    /* follow the system; light-dark() below does the rest */
+  --bg: light-dark(#ffffff, #2b2a33);
+  --fg: light-dark(#1c1b22, #fbfbfe);
+  --muted: light-dark(#5b5b66, #bfbfc9);
+  --border: light-dark(#85858f, #8f8f9d);
+  --accent: light-dark(#0061e0, #00ddff);
+  --accent-fg: light-dark(#ffffff, #15141a);
+  --highlight: light-dark(#ededf0, #42414d);
+  --ok: light-dark(#017a40, #54ffbd);
+  --warn: light-dark(#a7341f, #ffa436);
+}
+
+/* Set by src/theme.ts. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.4 system-ui, sans-serif;
+}
+
+p { margin: 0 0 0.75rem; }
+
+input, select, button {
+  min-height: 2.5rem;     /* comfortable touch target on Android */
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+
+button { cursor: pointer; }
+button:hover { background: var(--highlight); }
+
+input::placeholder { color: var(--muted); opacity: 1; }
+
+#status { margin: 0; color: var(--ok); }

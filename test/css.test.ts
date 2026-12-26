@@ -74,7 +74,7 @@ test("the browser's default fonts are keywords, not quoted names", () => {
 
 test("bundled fonts get our copy as a fallback after the real name", () => {
   assert.deepEqual(fontFamilies("OpenDyslexic"), ["OpenDyslexic", "Font Replacer OpenDyslexic"]);
-  assert.equal(fontFamilyValue("literata", "body"), '"literata", "Font Replacer Literata", sans-serif');
+  assert.equal(fontFamilyValue("opendyslexic", "body"), '"opendyslexic", "Font Replacer OpenDyslexic", sans-serif');
   assert.deepEqual(fontFamilies("Georgia"), ["Georgia"]);
   assert.equal(fontFamilyValue("Georgia", "body"), '"Georgia", sans-serif');
 });

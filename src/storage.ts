@@ -1,36 +1,101 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Thin wrappers around browser.storage.local, the single source of truth for
- * all settings. All storage access goes through this module.
+ * All stored settings. Nothing else touches browser.storage.
  *
- * Layout: "theme" holds the popup's theme, and there is one key per site (see siteKey in site.ts), for example
+ * storage.local, on disk:
  *   "site:medium.com" -> { body: "Iowan Old Style", code: "Fira Code" }
- * Sites without any chosen font have no key.
+ *       One key per site (see siteKey in site.ts); sites without fonts have none.
+ *   "theme" -> the theme of the popup and the settings page
+ *
+ * storage.session, in memory only:
+ *   The same "site:" keys, for fonts chosen in private windows. In those windows
+ *   they take the place of the site's saved fonts, so an empty object means "the
+ *   site's own fonts". Nothing in normal windows ever shows them. They must
+ *   never be saved to disk: Mozilla's add-on policies forbid storing data from
+ *   private browsing.
  */
+import type { FontsChangedMessage, GetPrivateFontsRequest } from "./messages.ts";
 import type { Fonts } from "./roles.ts";
+import { hostFromKey } from "./site.ts";
 import { type Theme, toTheme } from "./theme.ts";
 
 const THEME_KEY = "theme";
 
-/** The fonts stored under `key`; empty when there are none. */
+/** For content scripts: the fonts to show on the site `key`; empty when there are none. */
 export async function getFonts(key: string): Promise<Fonts> {
-  const items = await browser.storage.local.get(key);
-  return items[key] ?? {};
+  if (browser.extension.inIncognitoContext) {
+    const request: GetPrivateFontsRequest = { type: "get-private-fonts", key };
+    const fonts: Fonts | null = await browser.runtime.sendMessage(request);
+    if (fonts) return fonts;
+  }
+  return (await browser.storage.local.get(key))[key] ?? {};
 }
 
-/** Replaces all fonts stored for the site `key`. */
-export function setFonts(key: string, fonts: Fonts): Promise<void> {
-  return Object.keys(fonts).length > 0
-    ? browser.storage.local.set({ [key]: fonts })
-    : browser.storage.local.remove(key);
-}
-
-/** Calls `listener` whenever the fonts stored for `key` change, from any tab or the popup. */
+/** For content scripts: calls `listener` whenever the fonts for the site `key` change. */
 export function onFontsChange(key: string, listener: (fonts: Fonts) => void): void {
+  const refresh = () => void getFonts(key).then(listener);
   browser.storage.onChanged.addListener((changes, area) => {
-    const change = changes[key];
-    if (area === "local" && change) listener(change.newValue ?? {});
+    if (area === "local" && changes[key]) refresh();
   });
+  // Content scripts get no events for storage.session, so setFonts tells them.
+  browser.runtime.onMessage.addListener((message: unknown) => {
+    const { type, key: changed } = message as FontsChangedMessage;
+    if (type === "fonts-changed" && changed === key) refresh();
+  });
+}
+
+/** Replaces all fonts for the site `key`, as chosen in a private window or a normal one. */
+export async function setFonts(key: string, fonts: Fonts, isPrivate: boolean): Promise<void> {
+  if (!isPrivate) {
+    if (Object.keys(fonts).length > 0) await browser.storage.local.set({ [key]: fonts });
+    else await browser.storage.local.remove(key);
+    return;
+  }
+  await browser.storage.session.set({ [key]: fonts });
+  const message: FontsChangedMessage = { type: "fonts-changed", key };
+  const tabs = (await browser.tabs.query({})).filter((tab) => tab.incognito);
+  // Tabs without our content script reject the message; that's fine.
+  await Promise.allSettled(tabs.map((tab) => browser.tabs.sendMessage(tab.id!, message)));
+}
+
+export interface Site {
+  key: string;
+  host: string;
+  fonts: Fonts;
+}
+
+function toSites(items: Record<string, any>): Site[] {
+  return Object.entries(items)
+    .flatMap(([key, fonts]) => {
+      const host = hostFromKey(key);
+      return host ? [{ key, host, fonts }] : [];
+    })
+    .sort((a, b) => a.host.localeCompare(b.host));
+}
+
+/** All sites with saved fonts, by name. */
+export async function getSites(): Promise<Site[]> {
+  return toSites(await browser.storage.local.get());
+}
+
+export function removeSites(keys: string[]): Promise<void> {
+  return browser.storage.local.remove(keys);
+}
+
+/** Every font chosen on any site; those from private windows only if `isPrivate`. */
+export async function getUsedFonts(isPrivate: boolean): Promise<string[]> {
+  const sites = await getSites();
+  if (isPrivate) sites.push(...toSites(await browser.storage.session.get()));
+  return sites.flatMap(({ fonts }) => Object.values(fonts));
+}
+
+/** The fonts chosen for `key` in a private window; null when none were. */
+export async function readPrivateFonts(key: string): Promise<Fonts | null> {
+  return (await browser.storage.session.get(key))[key] ?? null;
+}
+
+export function forgetPrivateFonts(): Promise<void> {
+  return browser.storage.session.clear();
 }
 
 export async function getTheme(): Promise<Theme> {
