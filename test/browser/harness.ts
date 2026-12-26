@@ -54,15 +54,24 @@ before(async () => {
     extensionData: { type: "path", path: resolve("extension") },
     "moz:allowPrivateBrowsing": true,
   });
-  // Firefox accepts commands before its window is ready, and its first tab can
-  // be unusable for a while. So wait for any tab, then open our own.
-  for (let attempt = 0; attempt < 100; attempt++) {
-    if ((await firefox.send("browsingContext.getTree", {})).contexts.length > 0) break;
-    await new Promise((done) => setTimeout(done, 100));
-  }
-  page = (await firefox.send("browsingContext.create", { type: "tab" })).context;
+  page = await openFirstTab();
   await navigate(page, site);
 });
+
+/**
+ * Firefox accepts commands before its window is ready, and may still replace its
+ * own first tab. So this opens a separate one, and tries again until that works.
+ */
+async function openFirstTab(): Promise<string> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return (await firefox.send("browsingContext.create", { type: "tab" })).context;
+    } catch (error) {
+      if (attempt === 50) throw error;
+      await new Promise((done) => setTimeout(done, 200));
+    }
+  }
+}
 
 after(async () => {
   await firefox?.close();
