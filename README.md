@@ -17,10 +17,10 @@ Two side effects are possible. Headings that a site doesn't style itself can pic
 ## Using it
 
 1. Open a website, then open Font Replacer from the toolbar (on Android: **⋮ → Extensions**).
-2. For each kind of text you want to change, type the name of a font installed on your device or pick an included one. A blank field keeps the site's own font.
+2. For each kind of text you want to change, type the name of a font installed on your device or pick one from the list. **Browser default** uses the fonts set in your browser's own settings. A blank field keeps the site's own font.
 3. Press **Apply**.
 
-**Reset site** clears all three fields and brings back the site's own fonts.
+The **×** in a field clears it; press **Apply** to confirm. **Reset all fonts** clears all three at once and brings back the site's own fonts.
 
 The included fonts work everywhere, including Android, and cover Latin-alphabet languages:
 
@@ -35,7 +35,7 @@ The included fonts work everywhere, including Android, and cover Latin-alphabet 
 ### If a font isn't found
 
 - Use the *family* name. Windows: **Settings → Personalization → Fonts**. macOS: **Font Book**. Linux: `fc-list : family`.
-- Private windows and Strict tracking protection hide some installed fonts from websites. The included fonts still work there.
+- Private windows and Strict tracking protection hide some installed fonts from websites. Included fonts and **Browser default** still work there, so you can set the font you want as the default in your browser's settings.
 
 ### If the popup says it isn't running on the page
 

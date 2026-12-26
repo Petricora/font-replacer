@@ -27,47 +27,59 @@
     <!-- The normal view. -->
     <form id="font-form" hidden>
       <p class="site">Fonts for <strong id="site"></strong></p>
-      <!-- One field per role in src/roles.ts. The dropdowns' options are filled
-           in from src/bundled.ts. -->
+      <!-- One field per role in src/roles.ts. src/popup.ts fills in the
+           dropdowns' options. -->
       <div class="field">
         <label for="body-font">Body text</label>
         <div class="controls">
-          <input id="body-font" type="text" autocomplete="off" autocapitalize="off"
-                 spellcheck="false" placeholder="Site's own font" enterkeyhint="done"
-                 aria-describedby="body-warning">
-          <select id="body-bundled" aria-label="Included fonts for body text">
-            <option value="">Included…</option>
+          <div class="clearable">
+            <input id="body-font" type="text" autocomplete="off" autocapitalize="off"
+                   spellcheck="false" placeholder="Site's own font" enterkeyhint="done"
+                   aria-describedby="body-warning">
+            <button type="button" id="body-clear" class="clear"
+                    aria-label="Clear body text font" title="Clear">×</button>
+          </div>
+          <select id="body-suggestions" aria-label="Suggested fonts for body text">
+            <option value="">Pick…</option>
           </select>
         </div>
-        <p id="body-warning" class="warning"></p>
+        <p id="body-warning" class="warning" role="status"></p>
       </div>
       <div class="field">
         <label for="headings-font">Headings</label>
         <div class="controls">
-          <input id="headings-font" type="text" autocomplete="off" autocapitalize="off"
-                 spellcheck="false" placeholder="Site's own font" enterkeyhint="done"
-                 aria-describedby="headings-warning">
-          <select id="headings-bundled" aria-label="Included fonts for headings">
-            <option value="">Included…</option>
+          <div class="clearable">
+            <input id="headings-font" type="text" autocomplete="off" autocapitalize="off"
+                   spellcheck="false" placeholder="Site's own font" enterkeyhint="done"
+                   aria-describedby="headings-warning">
+            <button type="button" id="headings-clear" class="clear"
+                    aria-label="Clear headings font" title="Clear">×</button>
+          </div>
+          <select id="headings-suggestions" aria-label="Suggested fonts for headings">
+            <option value="">Pick…</option>
           </select>
         </div>
-        <p id="headings-warning" class="warning"></p>
+        <p id="headings-warning" class="warning" role="status"></p>
       </div>
       <div class="field">
         <label for="code-font">Code</label>
         <div class="controls">
-          <input id="code-font" type="text" autocomplete="off" autocapitalize="off"
-                 spellcheck="false" placeholder="Site's own font" enterkeyhint="done"
-                 aria-describedby="code-warning">
-          <select id="code-bundled" aria-label="Included fonts for code">
-            <option value="">Included…</option>
+          <div class="clearable">
+            <input id="code-font" type="text" autocomplete="off" autocapitalize="off"
+                   spellcheck="false" placeholder="Site's own font" enterkeyhint="done"
+                   aria-describedby="code-warning">
+            <button type="button" id="code-clear" class="clear"
+                    aria-label="Clear code font" title="Clear">×</button>
+          </div>
+          <select id="code-suggestions" aria-label="Suggested fonts for code">
+            <option value="">Pick…</option>
           </select>
         </div>
-        <p id="code-warning" class="warning"></p>
+        <p id="code-warning" class="warning" role="status"></p>
       </div>
       <div class="actions">
         <button type="submit" class="primary">Apply</button>
-        <button type="button" id="reset">Reset site</button>
+        <button type="button" id="reset">Reset all fonts</button>
       </div>
       <p id="status" role="status" aria-live="polite"></p>
     </form>

@@ -43,7 +43,7 @@ export const keptElements = [
   '[aria-hidden="true"]',
 ];
 
-const genericFamily: Record<Role, string> = {
+const genericFamily: Record<Role, GenericFont> = {
   body: "sans-serif",
   headings: "sans-serif",
   code: "monospace",
@@ -85,6 +85,20 @@ export function cssString(text: string): string {
 }
 
 /**
+ * Generic families that stand for the fonts set in the browser's own settings.
+ * Pages may always use them, even when tracking protection hides the installed
+ * fonts behind them.
+ */
+const genericFonts = ["sans-serif", "serif", "monospace"] as const;
+export type GenericFont = (typeof genericFonts)[number];
+
+/** The generic family called `name` (ignoring case, like CSS), if any. */
+export function findGenericFont(name: string | null): GenericFont | undefined {
+  const wanted = name?.toLowerCase();
+  return genericFonts.find((generic) => generic === wanted);
+}
+
+/**
  * Family names to try, in order: the user's choice itself (an installed font,
  * or the page's own web font of that name), then our copy if we bundle it.
  */
@@ -93,12 +107,17 @@ export function fontFamilies(fontName: string): string[] {
   return bundled ? [fontName, internalFamily(bundled)] : [fontName];
 }
 
-/** `fontFamilies` as CSS: quoted and comma-separated, without a generic family. */
+/** The families to try for `fontName` as CSS, without the role's fallback. */
 export function familyList(fontName: string): string {
-  return fontFamilies(fontName).map(cssString).join(", ");
+  // Generic families are keywords: quoting one would ask for a font of that name.
+  return findGenericFont(fontName) ?? fontFamilies(fontName).map(cssString).join(", ");
 }
 
-/** The `font-family` value for `fontName`, with a generic fallback that suits `role`. */
+/**
+ * The `font-family` value for `fontName`, with a generic fallback that suits
+ * `role`. For the default code font this gives "monospace, monospace". Keep the
+ * repetition: a lone `monospace` makes Firefox shrink the text.
+ */
 export function fontFamilyValue(fontName: string, role: Role): string {
   return `${familyList(fontName)}, ${genericFamily[role]}`;
 }

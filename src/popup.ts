@@ -13,7 +13,8 @@
  * weren't found.
  */
 import { bundledFonts, findBundledFont } from "./bundled.ts";
-import { normalizeFontName } from "./css.ts";
+import { type GenericFont, findGenericFont, normalizeFontName } from "./css.ts";
+import { isFontAvailable } from "./detect.ts";
 import { type SiteStatus, getStatusRequest } from "./messages.ts";
 import { type Fonts, type Role, roles } from "./roles.ts";
 import { displayHost, siteKey } from "./site.ts";
@@ -40,16 +41,23 @@ const statusLine = byId("status", HTMLElement);
 interface Field {
   role: Role;
   input: HTMLInputElement;
-  bundled: HTMLSelectElement;
+  suggestions: HTMLSelectElement;
   warning: HTMLElement;
 }
 
 const fields: Field[] = roles.map((role) => ({
   role,
   input: byId(`${role}-font`, HTMLInputElement),
-  bundled: byId(`${role}-bundled`, HTMLSelectElement),
+  suggestions: byId(`${role}-suggestions`, HTMLSelectElement),
   warning: byId(`${role}-warning`, HTMLElement),
 }));
+
+/** The browser's default fonts each field suggests. */
+const defaultFonts: Record<Role, [GenericFont, string][]> = {
+  body: [["sans-serif", "Sans-serif"], ["serif", "Serif"]],
+  headings: [["sans-serif", "Sans-serif"], ["serif", "Serif"]],
+  code: [["monospace", "Monospace"]],
+};
 
 /** The site the popup is showing, once known. */
 let current: { tab: browser.tabs.Tab; key: string } | null = null;
@@ -61,43 +69,43 @@ function showSection(visible: keyof typeof sections): void {
 }
 
 /** Selects the typed font in the field's dropdown when it is listed there. */
-function syncBundled({ input, bundled }: Field): void {
-  const family = findBundledFont(normalizeFontName(input.value))?.family;
-  const listed = [...bundled.options].some((option) => option.value === family);
-  bundled.value = family && listed ? family : "";
+function syncSuggestions({ input, suggestions }: Field): void {
+  const font = normalizeFontName(input.value);
+  const name = findGenericFont(font) ?? findBundledFont(font)?.family;
+  const listed = [...suggestions.options].some((option) => option.value === name);
+  suggestions.value = name && listed ? name : "";
 }
 
-function showFonts(fonts: Fonts, missing: Role[] = []): void {
-  for (const field of fields) {
-    const font = fonts[field.role];
-    field.input.value = font ?? "";
-    field.warning.textContent = missing.includes(field.role) ? `“${font}” wasn't found on this page.` : "";
-    syncBundled(field);
-  }
+/** Why the page can't show `font`. The popup, unlike the page, sees every installed font. */
+async function explainMissing(font: string): Promise<string> {
+  return (await isFontAvailable(font))
+    ? `“${font}” is installed, but your browser's tracking protection hides it from this site. ` +
+        "Your default font is shown instead."
+    : `“${font}” isn't installed. Check the spelling, or pick a font from the list.`;
 }
 
-function showStatus(kind: "ok" | "warn" | "", text: string): void {
+function showStatus(kind: "ok" | "", text: string): void {
   statusLine.textContent = text;
   statusLine.className = kind;
 }
 
-function renderStatus({ fonts, missing }: SiteStatus): void {
-  showFonts(fonts, missing);
-  if (missing.length > 0) {
-    showStatus(
-      "warn",
-      "⚠ Not every font was found. Check the exact name in Settings → Fonts (Windows) " +
-        "or Font Book (macOS), or pick an included font.",
-    );
-  } else if (Object.keys(fonts).length > 0) {
-    showStatus("ok", "✓ Showing this site in your fonts.");
-  } else {
-    showStatus("", "Showing the site's own fonts.");
-  }
+async function renderStatus({ fonts, missing }: SiteStatus): Promise<void> {
+  const warnings = await Promise.all(
+    fields.map(({ role }) => (missing.includes(role) ? explainMissing(fonts[role] ?? "") : "")),
+  );
+  fields.forEach((field, index) => {
+    field.input.value = fonts[field.role] ?? "";
+    field.warning.textContent = warnings[index] ?? "";
+    syncSuggestions(field);
+  });
+  if (missing.length > 0) showStatus("", "");
+  else if (Object.keys(fonts).length > 0) showStatus("ok", "✓ Showing this site in your fonts.");
+  else showStatus("", "Showing the site's own fonts.");
 }
 
 /** Called when the user edits `field`: nothing changes on the page until Apply. */
 function markEdited(field: Field): void {
+  syncSuggestions(field);
   field.warning.textContent = "";
   const hint = "Press Apply to use your changes.";
   // Rewriting the same text would make screen readers repeat it on every key.
@@ -138,7 +146,7 @@ async function load(): Promise<void> {
   }
   current = { tab, key };
   siteLabel.textContent = displayHost(status.hostname);
-  renderStatus(status);
+  await renderStatus(status);
   showSection("form");
   fields[0]?.input.focus();
 }
@@ -148,7 +156,7 @@ async function saveFonts(fonts: Fonts): Promise<void> {
   if (!current) return;
   await setFonts(current.key, fonts);
   const status = await tabStatus(current.tab);
-  if (status) renderStatus(status);
+  if (status) await renderStatus(status);
   else renderUnavailable(current.tab);
 }
 
@@ -167,19 +175,30 @@ async function grantAccess(): Promise<void> {
   if (await browser.permissions.request(HOST_ACCESS)) await load();
 }
 
+function optionGroup(label: string, options: HTMLOptionElement[]): HTMLOptGroupElement {
+  const group = document.createElement("optgroup");
+  group.label = label;
+  group.append(...options);
+  return group;
+}
+
 for (const field of fields) {
-  const { role, input, bundled } = field;
-  input.addEventListener("input", () => {
-    syncBundled(field);
+  const { role, input, suggestions } = field;
+  const included = bundledFonts.filter(({ monospaced = false }) => monospaced === (role === "code"));
+  suggestions.append(
+    optionGroup("Browser default", defaultFonts[role].map(([font, label]) => new Option(label, font))),
+    optionGroup("Included fonts", included.map(({ family }) => new Option(family, family))),
+  );
+  input.addEventListener("input", () => markEdited(field));
+  // The empty option clears the field, which means the site's own font.
+  suggestions.addEventListener("change", () => {
+    input.value = suggestions.value;
     markEdited(field);
   });
-  for (const { family, monospaced = false } of bundledFonts) {
-    if (monospaced === (role === "code")) bundled.add(new Option(family, family));
-  }
-  // The empty option clears the field, which means the site's own font.
-  bundled.addEventListener("change", () => {
-    input.value = bundled.value;
+  byId(`${role}-clear`, HTMLButtonElement).addEventListener("click", () => {
+    input.value = "";
     markEdited(field);
+    input.focus();
   });
 }
 

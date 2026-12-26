@@ -28,13 +28,14 @@
 
 body {
   margin: 0;
-  min-width: 20rem;       /* desktop popups size to content */
+  min-width: 20rem;       /* the width of desktop popups; Android fills the screen */
   background: var(--bg);
   color: var(--fg);
   font: 15px/1.4 system-ui, sans-serif;
 }
 
-main { padding: 1rem; }
+/* Containment keeps long text from widening a desktop popup, which sizes to content. */
+main { padding: 1rem; contain: inline-size; }
 
 h1 { margin: 0 0 0.75rem; font-size: 1rem; }
 
@@ -48,11 +49,27 @@ label { display: block; margin-bottom: 0.25rem; font-weight: 600; }
 .field { margin-bottom: 0.75rem; }
 
 .controls { display: flex; gap: 0.5rem; }
-.controls input { flex: 3; }
-.controls select { flex: 2; }
+.controls select { flex: 0 0 5.5rem; }
 
+.clearable { position: relative; flex: 1; min-width: 0; }
+.clearable input { width: 100%; padding-right: 2.25rem; }
+.clear {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 2.25rem;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.clear:hover { color: var(--fg); }
+.clearable input:placeholder-shown + .clear { display: none; }
+
+/* Empty messages stay rendered: screen readers can miss text that appears
+   together with its live region. */
 .warning { margin: 0.25rem 0 0; color: var(--warn); overflow-wrap: anywhere; }
-.warning:empty { display: none; }
+.warning:empty { margin: 0; }
 
 input, select, button {
   font: inherit;
@@ -87,6 +104,5 @@ button.primary {
   color: var(--accent-fg);
 }
 
-#status:empty { display: none; }
+#status { margin: 0; }
 #status.ok { color: var(--ok); }
-#status.warn { color: var(--warn); }

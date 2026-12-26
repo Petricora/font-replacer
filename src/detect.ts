@@ -1,22 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Checks whether a font is usable on the current page.
+ * Checks whether a font is usable in the current document.
  *
  * Firefox has no API that lists installed fonts, so we measure: render a test
  * string on a canvas in each generic family, then in `"Font", <generic>`. If the
  * font exists, at least one width changes.
  *
- * This runs in the content script on purpose. Firefox's anti-fingerprinting
- * rules (private windows, Strict tracking protection) can hide user-installed
- * fonts from web pages, and measuring inside the page tells the user what the
- * page will actually render.
+ * The answer depends on where this runs. Firefox's anti-fingerprinting rules
+ * (private windows, Strict tracking protection) can hide user-installed fonts
+ * from web pages, but not from the extension's own pages. The content script
+ * finds out what the page will actually render; for a font that's missing there,
+ * the popup finds out whether it is installed at all.
  *
  * A page's own @font-face rules shadow system fonts of the same name (Medium
  * declares its own `OpenDyslexic`). Such a font stays unloaded until something
  * uses it, and canvas measures the fallback until then. So we ask the page to
  * load the family before measuring.
  */
-import { familyList } from "./css.ts";
+import { familyList, findGenericFont } from "./css.ts";
 
 /** Mixed wide and narrow glyphs make width differences between fonts likely. */
 const SAMPLE_TEXT = "mmmmmmmmmmlliiWW@#&%0123456789 Rgyjq";
@@ -47,11 +48,12 @@ function isMeasurablyDifferent(families: string): boolean {
 }
 
 /**
- * Whether the page can render `fontName`: as an installed font, as the page's
- * own web font, or as our bundled copy. Measures exactly the family list the
+ * Whether the document can render `fontName`: as an installed font, as the page's
+ * own web font, as our bundled copy, or as one of the browser's default fonts. Measures exactly the family list the
  * stylesheet uses. Bundled fonts must already be registered (see webfonts.ts).
  */
 export async function isFontAvailable(fontName: string): Promise<boolean> {
+  if (findGenericFont(fontName)) return true;
   const families = familyList(fontName);
   await loadPageFont(families);
   return isMeasurablyDifferent(families);

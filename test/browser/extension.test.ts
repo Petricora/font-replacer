@@ -78,22 +78,22 @@ async function withPopup(use: (popup: string) => Promise<void>): Promise<void> {
   }
 }
 
-/** Fills in the popup's fields, applies them and returns the status line's class. */
-async function applyFonts(fonts: Fonts): Promise<string> {
-  let result = "";
+/** Fills in the popup's fields, applies them and returns whether every font was found. */
+async function applyFonts(fonts: Fonts): Promise<"ok" | "warn"> {
+  let warned = false;
   await withPopup(async (popup) => {
     await firefox.evaluate(popup, `(() => {
       const fonts = ${JSON.stringify(fonts)};
       for (const role of ${JSON.stringify(roles)}) {
         document.getElementById(role + "-font").value = fonts[role] ?? "";
       }
-      document.getElementById("status").textContent = "";
+      for (const line of document.querySelectorAll("[role=status]")) line.textContent = "";
       document.querySelector("[type=submit]").click();
     })()`);
-    await waitFor(popup, `document.getElementById("status").textContent !== ""`);
-    result = await firefox.evaluate(popup, `document.getElementById("status").className`);
+    await waitFor(popup, `[...document.querySelectorAll("[role=status]")].some((line) => line.textContent)`);
+    warned = await firefox.evaluate(popup, `[...document.querySelectorAll(".warning")].some((line) => line.textContent)`);
   });
-  return result;
+  return warned ? "warn" : "ok";
 }
 
 /** Checks that every data-role element of the fixture shows its role's font, or the site's own. */
@@ -153,7 +153,7 @@ test("a bundled font really renders, even when the page forbids web fonts", asyn
 test("the popup shows the stored font", async () => {
   await withPopup(async (popup) => {
     assert.deepEqual(
-      await firefox.evaluate(popup, `["body-font", "body-bundled", "headings-font", "code-font"].map((id) => document.getElementById(id).value)`),
+      await firefox.evaluate(popup, `["body-font", "body-suggestions", "headings-font", "code-font"].map((id) => document.getElementById(id).value)`),
       ["Lexend", "Lexend", "", ""],
     );
   });
@@ -162,7 +162,7 @@ test("the popup shows the stored font", async () => {
 test("picking an included font fills the field, and Apply uses it", async () => {
   await withPopup(async (popup) => {
     await firefox.evaluate(popup, `(() => {
-      const select = document.getElementById("headings-bundled");
+      const select = document.getElementById("headings-suggestions");
       select.value = "Literata";
       select.dispatchEvent(new Event("change"));
     })()`);
@@ -188,7 +188,7 @@ test("each role has its own font, and works without the others", async () => {
 test("code gets monospaced included fonts, and other text the rest", async () => {
   await withPopup(async (popup) => {
     const listed = await firefox.evaluate(popup, `["body", "headings", "code"].map((role) =>
-      [...document.getElementById(role + "-bundled").options].slice(1).map((option) => option.value))`);
+      [...document.querySelectorAll("#" + role + "-suggestions [label='Included fonts'] option")].map((option) => option.value))`);
     const others = ["OpenDyslexic", "Atkinson Hyperlegible", "Lexend", "Literata"];
     assert.deepEqual(listed, [others, others, ["Atkinson Hyperlegible Mono"]]);
   });
@@ -197,8 +197,8 @@ test("code gets monospaced included fonts, and other text the rest", async () =>
   await withPopup(async (popup) => {
     assert.deepEqual(
       await firefox.evaluate(popup, `["body", "code"].map((role) =>
-        document.getElementById(role + "-bundled").selectedOptions[0]?.textContent)`),
-      ["Included…", "Included…"],
+        document.getElementById(role + "-suggestions").selectedOptions[0]?.textContent)`),
+      ["Pick…", "Pick…"],
     );
   });
   assert.equal(await applyFonts({ code: "Atkinson Hyperlegible Mono" }), "ok");
@@ -213,6 +213,40 @@ test("code gets monospaced included fonts, and other text the rest", async () =>
   assert.deepEqual(widths, [true, false]);
 });
 
+test("the browser's default fonts work without changing the text size", async () => {
+  const sizes = `[...document.querySelectorAll(".sized")].map((el) => getComputedStyle(el).fontSize)`;
+  await applyFonts({});
+  const before = await firefox.evaluate(page, sizes);
+  await withPopup(async (popup) => {
+    await firefox.evaluate(popup, `(() => {
+      for (const [role, font] of [["body", "serif"], ["code", "monospace"]]) {
+        const select = document.getElementById(role + "-suggestions");
+        select.value = font;
+        select.dispatchEvent(new Event("change"));
+      }
+      document.querySelector("[type=submit]").click();
+    })()`);
+    await waitFor(popup, `document.getElementById("status").className === "ok"`);
+  });
+  await assertPageFonts({ body: "serif", code: "monospace" });
+  assert.deepEqual(await firefox.evaluate(page, sizes), before);
+});
+
+test("the clear button empties one field, and Apply uses it", async () => {
+  const fonts = { body: "Lexend", headings: "Literata" };
+  await applyFonts(fonts);
+  await withPopup(async (popup) => {
+    const shown = `[...document.querySelectorAll(".clear")].map((el) => el.checkVisibility())`;
+    assert.deepEqual(await firefox.evaluate(popup, shown), [true, true, false]);
+    await firefox.evaluate(popup, `document.getElementById("headings-clear").click()`);
+    assert.deepEqual(await firefox.evaluate(popup, shown), [true, false, false]);
+    await assertPageFonts(fonts);
+    await firefox.evaluate(popup, `document.querySelector("[type=submit]").click()`);
+    await waitFor(popup, `document.getElementById("status").className === "ok"`);
+  });
+  await assertPageFonts({ body: "Lexend" });
+});
+
 test("other sites are unaffected", async () => {
   await navigate(page, otherSite);
   await assertPageFonts({});
@@ -225,7 +259,7 @@ test("a font that doesn't exist shows a warning", async () => {
   await withPopup(async (popup) => {
     assert.deepEqual(
       await firefox.evaluate(popup, `[...document.querySelectorAll(".warning")].map((el) => el.textContent)`),
-      ["", "", "“No Such Font 123” wasn't found on this page."],
+      ["", "", "“No Such Font 123” isn't installed. Check the spelling, or pick a font from the list."],
     );
     await firefox.send("browsingContext.setViewport", { context: popup, viewport: { width: 320, height: 520 } });
     mkdirSync("out", { recursive: true });

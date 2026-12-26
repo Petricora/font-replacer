@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  cssString, fontCss, fontFamilies, fontFamilyValue, normalizeFontName, roleElements, specificityBoost,
+  cssString, findGenericFont, fontCss, fontFamilies, fontFamilyValue, normalizeFontName, roleElements, specificityBoost,
 } from "../src/css.ts";
 import { roles } from "../src/roles.ts";
 
@@ -62,6 +62,14 @@ test("each role gets its own rule and a fitting generic fallback", () => {
   for (const role of roles) {
     assert.equal(fontCss({ [role]: "Georgia" }).match(/\{/g)?.length, 1);
   }
+});
+
+test("the browser's default fonts are keywords, not quoted names", () => {
+  assert.equal(findGenericFont("Sans-Serif"), "sans-serif");
+  assert.equal(findGenericFont("sans"), undefined);
+  assert.equal(fontFamilyValue("Serif", "body"), "serif, sans-serif");
+  // A lone `monospace` would change the text size.
+  assert.equal(fontFamilyValue("monospace", "code"), "monospace, monospace");
 });
 
 test("bundled fonts get our copy as a fallback after the real name", () => {
