@@ -69,7 +69,8 @@ test("keyboard keys don't decide what the site's own code font is", async () => 
   await withPopup(async (popup) => {
     const label = await firefox.evaluate(popup, `document.getElementById("code-font").options[0].textContent`);
     assert.match(label, /^Site's own/);
-    assert.ok(!label.includes(otherFont), label);
+    // The whole label, because "DejaVu Sans Mono" is a different font from "DejaVu Sans".
+    assert.notEqual(label, `Site's own: ${otherFont}`);
   });
   await firefox.evaluate(page, `document.getElementById("keys").remove()`);
 });
