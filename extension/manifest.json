@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Font Replacer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Choose the fonts websites use for body text, headings and code. Remembered for each site.",
   "icons": {
     "48": "icons/icon.svg",
