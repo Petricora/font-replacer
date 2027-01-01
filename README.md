@@ -12,7 +12,13 @@ Only typefaces change. Layout, colors and icons stay as the site designed them.
 | **Body text** | Paragraphs, lists, quotes, captions and tables |
 | **Code** | Code blocks, inline code, keyboard keys, files and diffs on GitHub, and CodeMirror 6 editors (GitHub's file editor is one) |
 
-Two side effects are possible. Headings that a site doesn't style itself can pick up the body font when they sit inside a list, table or quote. Code can get slightly larger on sites that never set its size.
+Once you choose a body font, **Apply to** sets how much of the site gets it:
+
+- **Paragraphs and lists**: the text in the table above.
+- **Paragraphs, lists and text boxes**: also boxes for longer text, such as comments. Single-line fields, such as search boxes, keep the site's font.
+- **Whole page, including menus**: also all other text that the site gives no font of its own. Try this if a site's text doesn't change.
+
+Two side effects are possible. Headings that a site doesn't style itself can pick up the body font when they sit inside a list, table or quote, or when it applies to the whole page. Code can get slightly larger on sites that never set its size.
 
 Some sites show code in ordinary text elements, which can't be recognized in general. There, code keeps the site's own font, or gets the body font.
 

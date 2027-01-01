@@ -37,6 +37,15 @@
     <!-- The normal view. src/popup.ts fills in one copy of the template per role. -->
     <section id="fonts" hidden>
       <div id="fields"></div>
+      <!-- src/popup.ts moves this below the body text, and shows it once that has a font. -->
+      <div id="scope-field" class="field" hidden>
+        <label for="body-scope">Apply to</label>
+        <select id="body-scope" aria-label="Apply to (body text)">
+          <option value="">Paragraphs and lists</option>
+          <option value="text-boxes">Paragraphs, lists and text boxes</option>
+          <option value="page">Whole page, including menus</option>
+        </select>
+      </div>
       <button type="button" id="reset" >Reset fonts</button>
     </section>
   </main>

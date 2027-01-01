@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /** Settings page (extension/settings/settings.html): the theme and the saved sites. */
 import { findGenericFont } from "./css.ts";
-import { type Fonts, roleLabels, roles } from "./roles.ts";
+import { type BodyScope, type Fonts, roleLabels, roles } from "./roles.ts";
 import { type Site, getSites, getTheme, onSitesChange, removeSites, setTheme } from "./storage.ts";
 import { type Theme, cachedTheme, showTheme, toTheme } from "./theme.ts";
 
@@ -21,13 +21,19 @@ function renderTheme(theme: Theme): void {
   themeSelect.value = theme;
 }
 
-/** For example "Body text: Fira Sans, Code: browser default (monospace)". */
+const scopeLabels: Record<BodyScope, string> = {
+  "text-boxes": "with text boxes",
+  page: "whole page",
+};
+
+/** For example "Body text (whole page): Fira Sans, Code: browser default (monospace)". */
 function describe(fonts: Fonts): string {
   return roles
     .flatMap((role) => {
       const font = fonts[role];
       if (!font) return [];
-      return `${roleLabels[role]}: ${findGenericFont(font) ? `browser default (${font})` : font}`;
+      const scope = role === "body" && fonts.bodyScope ? ` (${scopeLabels[fonts.bodyScope]})` : "";
+      return `${roleLabels[role]}${scope}: ${findGenericFont(font) ? `browser default (${font})` : font}`;
     })
     .join(", ");
 }

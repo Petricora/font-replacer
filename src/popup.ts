@@ -17,7 +17,7 @@ import { type GenericFont, familyList, findGenericFont, normalizeFontName } from
 import { identifyGeneric, isFontAvailable, isInstalled } from "./detect.ts";
 import { knownFonts } from "./known-fonts.ts";
 import type { SiteStatus, TabMessage } from "./messages.ts";
-import { type Fonts, type Role, roleLabels, roles } from "./roles.ts";
+import { type BodyScope, type Fonts, type Role, fontNames, roleLabels, roles } from "./roles.ts";
 import { displayHost, siteKey } from "./site.ts";
 import { getTheme, getUsedFonts, setFonts } from "./storage.ts";
 import { showTheme } from "./theme.ts";
@@ -38,6 +38,9 @@ const sections = {
 };
 const title = byId("title", HTMLElement);
 const fieldList = byId("fields", HTMLElement);
+const scopeField = byId("scope-field", HTMLElement);
+/** Its values are those of BodyScope, or empty for the default. */
+const scopeSelect = byId("body-scope", HTMLSelectElement);
 const resetButton = byId("reset", HTMLButtonElement);
 
 /** The browser's default fonts each dropdown offers. */
@@ -159,7 +162,9 @@ function renderFields(): void {
     if (form.hidden) select.value = current.fonts[role] ?? "";
     else otherOption.selected = true;
   }
-  resetButton.hidden = Object.keys(current.fonts).length === 0;
+  scopeField.hidden = !current.fonts.body;
+  scopeSelect.value = current.fonts.bodyScope ?? "";
+  resetButton.hidden = fontNames(current.fonts).length === 0;
 }
 
 /** Whether `font`, which the page can't show, is installed but hidden from websites. */
@@ -281,7 +286,7 @@ async function saveFonts(fonts: Fonts): Promise<void> {
   if (!current) return;
   const { tab, key } = current;
   current.fonts = fonts;
-  current.usedFonts.push(...Object.values(fonts));
+  current.usedFonts.push(...fontNames(fonts));
   renderFields();
   await setFonts(key, fonts, tab.incognito);
   const status = await askStatus(tab);
@@ -297,7 +302,14 @@ async function chooseFont(field: Field, font: string | null): Promise<void> {
   if (!current) return;
   showForm(field, false);
   const { [field.role]: _previous, ...others } = current.fonts;
+  if (!font && field.role === "body") delete others.bodyScope;
   await saveFonts(font ? { ...others, [field.role]: font } : others);
+}
+
+async function chooseScope(scope: BodyScope | null): Promise<void> {
+  if (!current) return;
+  const { bodyScope: _previous, ...others } = current.fonts;
+  await saveFonts(scope ? { ...others, bodyScope: scope } : others);
 }
 
 /** Whether the page can't show `font`, even after a moment. */
@@ -388,11 +400,15 @@ function createField(role: Role): Field {
     void renderWarnings(current);
   });
   fieldList.append(element);
+  if (role === "body") fieldList.append(scopeField);
   return field;
 }
 
 const fields = roles.map(createField);
 
+scopeSelect.addEventListener("change", () => {
+  void whileBusy(() => chooseScope((scopeSelect.value || null) as BodyScope | null));
+});
 resetButton.addEventListener("click", () => {
   for (const field of fields) showForm(field, false);
   fields[0]?.select.focus(); // The button is about to disappear.

@@ -8,7 +8,7 @@ import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
 import { after, before } from "node:test";
 import { styleElementId } from "../../src/css.ts";
-import { type Fonts, type Role, roles } from "../../src/roles.ts";
+import { type BodyScope, type Fonts, type Role, fontNames, roles } from "../../src/roles.ts";
 import { type Firefox, startFirefox } from "./firefox.ts";
 
 const extensionId = JSON.parse(readFileSync("extension/manifest.json", "utf8"))
@@ -150,11 +150,21 @@ export function chooseFont(popup: string, role: Role, font: string | undefined):
   `);
 }
 
+/** Chooses what the body font applies to; by default paragraphs and lists. */
+export function chooseScope(popup: string, scope: BodyScope | undefined): Promise<void> {
+  return runAndWait(popup, `
+    const select = document.getElementById("body-scope");
+    select.value = "${scope ?? ""}";
+    select.dispatchEvent(new Event("change"));
+  `);
+}
+
 /** Sets all three roles through the popup and returns whether the page can show every font. */
 export async function applyFonts(fonts: Fonts): Promise<"ok" | "warn"> {
   let warned = false;
   await withPopup(async (popup) => {
     for (const role of roles) await chooseFont(popup, role, fonts[role]);
+    if (fonts.body) await chooseScope(popup, fonts.bodyScope);
     warned = (await warnings(popup)).some(Boolean);
   });
   return warned ? "warn" : "ok";
@@ -167,22 +177,24 @@ export function warnings(popup: string): Promise<string[]> {
 
 /** Checks that every data-role element of the fixture shows its role's font, or the site's own. */
 export async function assertPageFonts(fonts: Fonts): Promise<void> {
-  const elements: { name: string; role: string; family: string }[] = await firefox.evaluate(
+  const elements: { name: string; role: string; scope?: BodyScope; family: string }[] = await firefox.evaluate(
     page,
     `[...document.querySelectorAll("[data-role]")].map((el) => ({
       name: el.outerHTML.slice(0, 60),
       role: el.dataset.role,
+      scope: el.dataset.scope,
       family: getComputedStyle(el).fontFamily.replaceAll('"', "").split(",")[0],
     }))`,
   );
   assert.ok(elements.length > 0);
-  for (const { name, role, family } of elements) {
-    const own = fonts[role as keyof Fonts];
+  for (const { name, role, scope, family } of elements) {
+    const isInScope = scope && (fonts.bodyScope === scope || fonts.bodyScope === "page");
+    const own = fonts[role as Role] ?? (isInScope ? fonts.body : undefined);
     if (own) assert.equal(family, own, name);
-    else assert.ok(!Object.values(fonts).includes(family), `${name}: ${family}`);
+    else assert.ok(!fontNames(fonts).includes(family), `${name}: ${family}`);
   }
   const styles = await firefox.evaluate(page, `document.querySelectorAll("style#${styleElementId}").length`);
-  assert.equal(styles, Object.keys(fonts).length > 0 ? 1 : 0);
+  assert.equal(styles, fontNames(fonts).length > 0 ? 1 : 0);
 }
 
 /** Loads the test site and waits for our <style>, which arrives a moment later. */

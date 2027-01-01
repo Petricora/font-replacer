@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Page the browser test changes the font of. To cover a new case, add an
-     element whose data-role is the role that changes it, or "kept". -->
+     element whose data-role is the role that changes it, or "kept". If the body
+     font only reaches it with a wider "Apply to", add that as its data-scope. -->
 <title>Fixture</title>
 <style>
   /* Hostile site styles */
@@ -12,7 +13,7 @@
   .post p { font-family: "SITE_FONT" !important; }
   .post p span.fancy { font-family: "SITE_FONT" !important; }
   .icon-star { font-family: "Material Icons", "SITE_FONT"; }
-  code, pre { font-family: Menlo, monospace; }
+  code, pre, .blob-code, .react-code-text, .reactBlobTextarea__x1, .cm-scroller { font-family: Menlo, monospace; }
   .sized { font-size: 85%; }
   var { font-family: "Site Math", serif; }
   h1, h3 { font-family: "Site Heading", serif; }
@@ -25,7 +26,7 @@
   <h1 data-role="headings">Heading <em data-role="headings">emphasis</em>
     <code data-role="code">code in heading</code>
     <span class="icon-star" data-role="kept">star</span></h1>
-  <div role="heading" data-role="headings"><p data-role="headings">ARIA heading</p></div>
+  <div role="heading" data-role="headings" data-scope="page"><p data-role="headings">ARIA heading</p></div>
   <p data-role="body">Para
     <span class="fancy" data-role="body">fancy span</span>
     <code class="sized" data-role="code">inline <var data-role="code">code</var></code>
@@ -38,7 +39,12 @@
   </ul>
   <pre data-role="code"><span data-role="code">x = 1</span></pre>
   <pre><ol><li data-role="code">numbered line</li></ol></pre>
-  <div data-role="kept">Text outside any role</div>
+  <div data-role="kept" data-scope="page">Text outside any role <span data-role="kept" data-scope="page">span</span>
+    <span class="icon-star" data-role="kept">star</span>
+    <span style="font-family: 'Site Label'" data-role="kept">label</span></div>
+  <button style="font-family: inherit" data-role="kept" data-scope="page">Menu</button>
+  <textarea style="font-family: 'Site Label'" data-role="kept" data-scope="text-boxes">comment</textarea>
+  <input value="title" data-role="kept">
   <!-- Code without code elements, like GitHub's diffs and files -->
   <table><tr>
     <td data-role="body">Cell</td>

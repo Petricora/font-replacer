@@ -23,13 +23,27 @@ main { padding: 0.5rem 1rem 1rem; }
 button.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
 #grant { width: 100%; }
 
+#fields { margin-bottom: 0.5rem; }
 .field {
   display: grid;
   grid-template-columns: 5.5rem minmax(0, 1fr);
   align-items: center;
-  margin-bottom: 0.5rem;
 }
+.field + .field { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--highlight); }
+.field[hidden] { display: none; }
 .field label { color: var(--muted); }
+/* Belongs to the field above. */
+#scope-field { margin-top: 0.5rem; padding-top: 0; border-top: 0; }
+#scope-field label { padding-left: 0.75rem; }
+/* Hints at the kind of text each one changes. */
+label[for="headings-font"] { font-weight: 600; }
+label[for="code-font"] {
+  justify-self: start;
+  padding: 0.125rem 0.375rem;
+  border-radius: 4px;
+  background: var(--highlight);
+  font-family: monospace;
+}
 .field label, .field select, .field input, .field button { font-size: 0.875rem; }
 
 /* A mouse needs less room than a finger. */
@@ -66,5 +80,6 @@ option:enabled { color: var(--fg); }
 .warning { grid-column: 2; margin: 0.25rem 0 0; color: var(--warn); font-size: 0.8125rem; overflow-wrap: anywhere; }
 .warning:empty { margin: 0; }
 
+#reset:not([hidden]) { display: block; margin-left: auto; }
 #reset { min-height: 2rem; padding: 0; border: 0; background: none; color: var(--muted); font-size: 0.8125rem; }
 #reset:hover { color: var(--fg); text-decoration: underline; }

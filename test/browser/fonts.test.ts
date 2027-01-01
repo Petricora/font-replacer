@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Fonts, type Role, roles } from "../../src/roles.ts";
 import {
-  applyFonts, assertPageFonts, chooseFont, firefox, navigate, otherSite, page, reloadWithFonts, runAndWait, settingsUrl,
-  otherFont, site, siteFont, takeScreenshot, waitFor, warnings, withPopup, withTab,
+  applyFonts, assertPageFonts, chooseFont, chooseScope, firefox, navigate, otherSite, page, reloadWithFonts, runAndWait,
+  settingsUrl, otherFont, site, siteFont, takeScreenshot, waitFor, warnings, withPopup, withTab,
 } from "./harness.ts";
 
 test("a page without stored fonts is untouched", async () => {
@@ -50,7 +50,7 @@ function listedFonts(popup: string, role: Role): Promise<Record<string, string[]
 
 test("the popup shows the chosen font, and offers the site's own", async () => {
   await withPopup(async (popup) => {
-    const shown = await firefox.evaluate(popup, `[...document.querySelectorAll("select")]
+    const shown = await firefox.evaluate(popup, `[...document.querySelectorAll("[id$=-font]")]
       .map((select) => select.selectedOptions[0].textContent)`);
     assert.equal(shown[1], "OpenDyslexic");
     assert.match(shown[0], /^Site's own/);
@@ -95,6 +95,38 @@ test("each role has its own font, and works without the others", async () => {
     assert.equal(await applyFonts({ [role]: "OpenDyslexic" }), "ok");
     await assertPageFonts({ [role]: "OpenDyslexic" });
   }
+});
+
+test("the body font can also apply to text boxes, or to the whole page", async () => {
+  for (const bodyScope of ["text-boxes", "page"] as const) {
+    const fonts: Fonts = { body: "OpenDyslexic", code: "Atkinson Hyperlegible Mono", bodyScope };
+    assert.equal(await applyFonts(fonts), "ok");
+    await assertPageFonts(fonts);
+    await reloadWithFonts();
+    await assertPageFonts(fonts);
+  }
+  await withPopup(async (popup) => {
+    assert.equal(await firefox.evaluate(popup, `document.getElementById("body-scope").value`), "page");
+    await takeScreenshot(popup, "popup-scope", 400);
+    // Another font keeps the choice.
+    await chooseFont(popup, "body", "Atkinson Hyperlegible");
+    await assertPageFonts({ body: "Atkinson Hyperlegible", code: "Atkinson Hyperlegible Mono", bodyScope: "page" });
+    await chooseScope(popup, undefined);
+    await assertPageFonts({ body: "Atkinson Hyperlegible", code: "Atkinson Hyperlegible Mono" });
+  });
+});
+
+test("what the body font applies to is only offered, and remembered, while there is one", async () => {
+  const isHidden = `document.getElementById("scope-field").hidden`;
+  await applyFonts({ body: "OpenDyslexic", bodyScope: "page" });
+  await withPopup(async (popup) => {
+    assert.equal(await firefox.evaluate(popup, isHidden), false);
+    await chooseFont(popup, "body", undefined);
+    assert.equal(await firefox.evaluate(popup, isHidden), true);
+    await assertPageFonts({});
+    await chooseFont(popup, "body", "OpenDyslexic");
+    await assertPageFonts({ body: "OpenDyslexic" });
+  });
 });
 
 test("code gets the monospaced included font, and other text the rest", async () => {

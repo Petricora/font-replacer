@@ -44,13 +44,13 @@ test("the gear opens the settings", async () => {
 });
 
 test("sites are listed with their fonts and can be removed", async () => {
-  await applyFonts({ body: "OpenDyslexic", code: "monospace" });
+  await applyFonts({ body: "OpenDyslexic", code: "monospace", bodyScope: "page" });
   await navigate(page, otherSite);
   await applyFonts({ headings: otherFont });
   await withTab(settingsUrl, async (settings) => {
     await waitFor(settings, `document.querySelectorAll("#sites li").length === 2`);
     assert.deepEqual(await firefox.evaluate(settings, sites), [
-      ["127.0.0.1", "Body text: OpenDyslexic, Code: browser default (monospace)"],
+      ["127.0.0.1", "Body text (whole page): OpenDyslexic, Code: browser default (monospace)"],
       ["localhost", `Headings: ${otherFont}`],
     ]);
     await takeScreenshot(settings, "settings", 700);

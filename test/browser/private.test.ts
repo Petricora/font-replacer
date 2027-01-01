@@ -59,10 +59,10 @@ test("private windows start with the saved fonts, but never save their own", asy
   await inPrivateWindow(async () => {
     await reloadWithFonts();
     await assertPageFonts({ headings: "OpenDyslexic" });
-    assert.equal(await applyFonts({ body: otherFont }), "ok");
-    await assertPageFonts({ body: otherFont });
+    assert.equal(await applyFonts({ body: otherFont, bodyScope: "page" }), "ok");
+    await assertPageFonts({ body: otherFont, bodyScope: "page" });
     await reloadWithFonts();
-    await assertPageFonts({ body: otherFont });
+    await assertPageFonts({ body: otherFont, bodyScope: "page" });
     assert.deepEqual(await yourFonts(), [otherFont]);
     // Going back to the site's own fonts must hide the saved ones too.
     await applyFonts({});

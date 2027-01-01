@@ -9,7 +9,7 @@
  * uses the smaller default only while the font is plain `monospace`.
  */
 import { findBundledFont, internalFamily } from "./bundled.ts";
-import { type Fonts, type Role, roles } from "./roles.ts";
+import { type BodyScope, type Fonts, type Role, roles } from "./roles.ts";
 
 /** Code that sites show in ordinary elements, which only their classes give away. */
 const codeClasses = [
@@ -46,8 +46,9 @@ const yieldsTo: Record<Role, string[]> = {
 };
 
 /**
- * Elements that always keep the site's own font, with everything inside them.
- * Replacing an icon font would turn its icons into letters.
+ * Elements that keep the site's own font, with everything inside them. Replacing
+ * an icon font would turn its icons into letters. With the body font on the whole
+ * page, those without a font of their own still inherit it.
  */
 export const keptElements = [
   "svg", "math",
@@ -143,18 +144,26 @@ function outside(selectors: string[]): string {
 }
 
 /** Matches the elements `role` covers, without their descendants. */
-export function roleElementSelector(role: Role): string {
-  return `:is(${roleElements[role].join(", ")})${outside(yieldsTo[role])}`;
+export function roleElementSelector(role: Role, elements = roleElements[role]): string {
+  return `:is(${elements.join(", ")})${outside(yieldsTo[role])}`;
 }
 
-function roleSelector(role: Role): string {
+function roleSelector(role: Role, elements = roleElements[role]): string {
   // keptElements only limits descendants: its broad class match also hits
   // layout wrappers, whose paragraphs should still change.
   return (
-    `${roleElementSelector(role)}${specificityBoost},\n` +
-    `:is(${roleElements[role].join(", ")}) ` +
+    `${roleElementSelector(role, elements)}${specificityBoost},\n` +
+    `:is(${elements.join(", ")}) ` +
     `${outside([...yieldsTo[role], ...keptElements])}${specificityBoost}`
   );
+}
+
+function bodySelector(scope: BodyScope | undefined): string {
+  if (!scope) return roleSelector("body");
+  const selector = roleSelector("body", [...roleElements.body, "textarea"]);
+  // Only <body> itself: the rest inherits, so icons and code that have their own
+  // font keep it. Matching every element would break them.
+  return scope === "page" ? `body${specificityBoost},\n${selector}` : selector;
 }
 
 /** Complete stylesheet that shows a page in `fonts`; empty when none is set. */
@@ -162,9 +171,9 @@ export function fontCss(fonts: Fonts): string {
   return roles
     .map((role) => {
       const font = fonts[role];
-      return font
-        ? `${roleSelector(role)} {\n  font-family: ${fontFamilyValue(font, role)} !important;\n}\n`
-        : "";
+      if (!font) return "";
+      const selector = role === "body" ? bodySelector(fonts.bodyScope) : roleSelector(role);
+      return `${selector} {\n  font-family: ${fontFamilyValue(font, role)} !important;\n}\n`;
     })
     .join("");
 }

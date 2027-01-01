@@ -11,7 +11,7 @@ import { findBundledFont } from "./bundled.ts";
 import { fontCss, styleElementId } from "./css.ts";
 import { isFontAvailable } from "./detect.ts";
 import type { SiteStatus, TabMessage } from "./messages.ts";
-import { type Fonts, roles } from "./roles.ts";
+import { type Fonts, fontNames, roles } from "./roles.ts";
 import { findSiteFonts } from "./site-fonts.ts";
 import { siteKey } from "./site.ts";
 import { getFonts, onFontsChange } from "./storage.ts";
@@ -44,7 +44,7 @@ function remeasureEditors(): void {
 function applyFonts(fonts: Fonts): void {
   const existing = findStyle();
   const css = fontCss(fonts);
-  void Promise.all(Object.values(fonts).map(ensureFontReady)).then(remeasureEditors);
+  void Promise.all(fontNames(fonts).map(ensureFontReady)).then(remeasureEditors);
   if (!css) {
     existing?.remove();
     return;
@@ -70,7 +70,7 @@ async function findMissing(fonts: string[]): Promise<string[]> {
 
 async function getStatus(key: string): Promise<SiteStatus> {
   const fonts = await getFonts(key);
-  const missing = await findMissing(Object.values(fonts));
+  const missing = await findMissing(fontNames(fonts));
   return {
     hostname: location.hostname,
     fonts,

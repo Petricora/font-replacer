@@ -4,6 +4,7 @@
  *
  * storage.local, on disk:
  *   "site:medium.com" -> { body: "Iowan Old Style", code: "Fira Code" }
+ *       Can also have a bodyScope (see roles.ts), which isn't a font.
  *       One key per site (see siteKey in site.ts); sites without fonts have none.
  *   "theme" -> the theme of the popup and the settings page
  *
@@ -15,7 +16,7 @@
  *   private browsing.
  */
 import type { FontsChangedMessage, GetPrivateFontsRequest } from "./messages.ts";
-import type { Fonts } from "./roles.ts";
+import { type Fonts, fontNames } from "./roles.ts";
 import { hostFromKey } from "./site.ts";
 import { type Theme, toTheme } from "./theme.ts";
 
@@ -47,7 +48,7 @@ export function onFontsChange(key: string, listener: (fonts: Fonts) => void): vo
 /** Replaces all fonts for the site `key`, as chosen in a private window or a normal one. */
 export async function setFonts(key: string, fonts: Fonts, isPrivate: boolean): Promise<void> {
   if (!isPrivate) {
-    if (Object.keys(fonts).length > 0) await browser.storage.local.set({ [key]: fonts });
+    if (fontNames(fonts).length > 0) await browser.storage.local.set({ [key]: fonts });
     else await browser.storage.local.remove(key);
     return;
   }
@@ -93,7 +94,7 @@ export function removeSites(keys: string[]): Promise<void> {
 export async function getUsedFonts(isPrivate: boolean): Promise<string[]> {
   const sites = await getSites();
   if (isPrivate) sites.push(...toSites(await browser.storage.session.get()));
-  return sites.flatMap(({ fonts }) => Object.values(fonts));
+  return sites.flatMap(({ fonts }) => fontNames(fonts));
 }
 
 /** The fonts chosen for `key` in a private window; null when none were. */
